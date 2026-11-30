@@ -1,0 +1,5 @@
+.nav { display: flex; gap: 4px; border-bottom: 1px solid var(--neutral-100); overflow-x: auto; scrollbar-width: none; }
+.nav::-webkit-scrollbar { display: none; }
+.tab { flex: none; padding: 10px 14px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-weight: 500; font-size: 14px; color: var(--neutral-500); }
+.tab:hover { color: var(--neutral-900); }
+.on { color: var(--navy-900); font-weight: 700; border-bottom-color: var(--lime-500); }

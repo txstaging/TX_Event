@@ -1,0 +1,15 @@
+.layout { display: grid; align-items: start; gap: 20px; grid-template-columns: minmax(0, 1fr) 360px; }
+.col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.tableCard > div { padding-top: 0; }
+.flat { border: 0; border-radius: 0; box-shadow: none; margin-top: 16px; border-top: 1px solid var(--neutral-100); }
+.ver { color: var(--navy-800); }
+.content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; font-size: 14px; color: var(--neutral-900); }
+.content span { display: block; font-size: 12px; color: var(--neutral-500); margin-bottom: 4px; }
+.record { display: flex; flex-direction: column; gap: 16px; margin: 0; }
+.record dt { font-size: 12px; color: var(--neutral-500); }
+.record dd { margin: 4px 0 0; font-size: 14px; color: var(--neutral-900); }
+.dismiss { background: none; border: 0; color: var(--neutral-500); padding: 2px; border-radius: var(--radius-sm); }
+.dismiss:hover { color: var(--neutral-900); }
+@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .content { grid-template-columns: minmax(0, 1fr); } }
+.hint { background: color-mix(in srgb, var(--navy-800) 10%, white); border-color: color-mix(in srgb, var(--navy-800) 18%, white); color: var(--navy-900); }

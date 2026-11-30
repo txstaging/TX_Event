@@ -1,0 +1,9 @@
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--neutral-100); overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; padding: 10px 14px; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; font-size: 14px; color: var(--neutral-500); }
+.tab:hover { color: var(--neutral-900); }
+.active { color: var(--navy-900); font-weight: 700; border-bottom-color: var(--lime-500); }
+.count { margin-inline-start: 8px; padding: 1px 8px; border-radius: 999px; background: var(--neutral-50); font-size: 12px; color: var(--neutral-700); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--neutral-50); border-radius: var(--radius-lg); }
+.segBtn { height: 30px; padding: 0 12px; border: 0; border-radius: var(--radius-md); background: transparent; font-weight: 500; font-size: 13px; color: var(--neutral-700); }
+.segOn { background: #fff; color: var(--navy-900); font-weight: 700; box-shadow: var(--shadow-card); }

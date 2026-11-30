@@ -1,0 +1,7 @@
+.wrap { position: relative; display: inline-flex; }
+.btn { display: grid; place-items: center; width: 32px; height: 32px; border: 0; background: none; border-radius: var(--radius-md); color: var(--neutral-500); }
+.btn:hover { background: var(--neutral-50); }
+.menu { position: absolute; inset-inline-end: 0; top: 100%; z-index: 20; min-width: 150px; margin: 4px 0 0; padding: 6px; list-style: none; background: var(--neutral-0); border: 1px solid var(--neutral-100); border-radius: var(--radius-lg); box-shadow: 0 12px 32px rgba(15, 23, 41, .14); }
+.menu button { width: 100%; text-align: start; padding: 8px 10px; border: 0; background: none; border-radius: var(--radius-md); font-size: 14px; color: var(--neutral-900); }
+.menu button:hover { background: var(--neutral-50); }
+.menu .danger { color: var(--error-700); }

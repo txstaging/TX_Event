@@ -1,0 +1,25 @@
+.wizard { list-style: none; margin: 0; padding: 30px 23px; display: flex; align-items: center; gap: 16px; background: var(--neutral-0); border: 1px solid var(--neutral-100); border-radius: var(--radius-2xl); box-shadow: var(--shadow-card); overflow-x: auto; }
+.wStep { display: flex; align-items: center; gap: 12px; flex: none; }
+.num { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-weight: 700; font-size: 14px; background: var(--neutral-50); color: var(--neutral-500); flex: none; }
+.wText { display: flex; flex-direction: column; line-height: 1.2; white-space: nowrap; }
+.wText small { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--neutral-500); }
+.wText b { font-size: 15px; color: var(--neutral-500); }
+.active .num { background: var(--lime-500); color: var(--navy-900); }
+.active .wText b { color: var(--navy-900); }
+.done .num { background: var(--navy-800); color: #fff; }
+.done .wText b { color: var(--navy-900); }
+.wLine { flex: 1 1 24px; min-width: 24px; height: 2px; border-radius: 2px; background: var(--neutral-100); }
+.lineDone { background: var(--navy-800); }
+@media (max-width: 900px) { .wText small { display: none; } .wizard { padding: 18px 16px; gap: 10px; } .wLine { flex-basis: 12px; min-width: 12px; } .wStep:not(.active) .wText { display: none; } }
+
+.life { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.lStep { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.lTrack { display: flex; align-items: center; width: 100%; }
+.seg { flex: 1; height: 3px; background: var(--neutral-100); }
+.segOn { background: var(--lime-500); }
+.segHidden { background: transparent; }
+.dot { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; font-weight: 700; font-size: 14px; background: var(--neutral-50); color: var(--neutral-500); }
+.done .dot { background: var(--lime-500); color: var(--navy-900); }
+.active .dot { background: var(--navy-800); color: #fff; box-shadow: 0 0 0 4px rgba(10, 63, 139, .15); }
+.lLabel { font-size: 13px; font-weight: 700; color: var(--neutral-500); }
+.done .lLabel, .active .lLabel { color: var(--navy-900); }

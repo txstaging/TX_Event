@@ -1,0 +1,5 @@
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.search { flex: 0 1 300px; min-width: 200px; }
+.sel { width: auto; min-width: 120px; flex: 0 1 auto; font-weight: 500; }
+.spacer { flex: 1 1 0; }
+@media (max-width: 560px) { .search { flex-basis: 100%; } .sel { flex: 1 1 130px; } .spacer { display: none; } }

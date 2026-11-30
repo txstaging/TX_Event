@@ -1,0 +1,7 @@
+.card { background: var(--neutral-0); border: 1px solid var(--neutral-100); border-radius: var(--radius-2xl); box-shadow: var(--shadow-card); min-width: 0; }
+.head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 18px 20px 0; flex-wrap: wrap; }
+.titles { min-width: 0; }
+.title { font-size: 16px; font-weight: 700; color: var(--navy-900); }
+.sub { font-size: 12.5px; color: var(--neutral-500); margin-top: 2px; }
+.action { font-size: 13px; font-weight: 700; color: var(--lime-700); }
+.body { padding: 18px 20px 20px; }

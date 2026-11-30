@@ -1,0 +1,7 @@
+.toolbar { padding: 16px; border-bottom: 1px solid var(--neutral-100); }
+.flat { border: 0; border-radius: 0; }
+.title { display: flex; flex-direction: column; }
+.title small { font-size: 12px; font-weight: 500; color: var(--error-700); }
+.cap { display: flex; flex-direction: column; gap: 6px; min-width: 90px; }
+.cap span { font-size: 12.5px; }
+.pager { padding: 14px 16px; border-top: 1px solid var(--neutral-100); }

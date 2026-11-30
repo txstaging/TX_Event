@@ -1,0 +1,3 @@
+.shell { display: flex; min-height: 100vh; background: var(--neutral-25); }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.content { padding: 28px var(--page-pad) 40px; display: flex; flex-direction: column; gap: 24px; min-width: 0; max-width: 1600px; width: 100%; margin-inline: auto; }

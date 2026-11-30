@@ -1,0 +1,3 @@
+.flow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.arrow { transform: rotate(-90deg); color: var(--neutral-500); }
+.list { margin: 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 6px; }

@@ -1,0 +1,58 @@
+/* Design tokens — taken from the Figma variables of "05 — Admin UI (Hi-fi)". Change a value here, it changes everywhere. */
+:root {
+  /* brand */
+  --navy-900: #0b1f45;
+  --navy-800: #0a3f8b;
+  --lime-500: #7cbc0e;
+  --lime-700: #4a7a07;
+  --lime-50: #f3f9e6;
+  --primary-btn: #4e830a;
+  --teal-500: #00b3c9;
+  --purple-600: #5d1777;
+
+  /* neutrals */
+  --neutral-0: #ffffff;
+  --neutral-25: #f7f9fb;
+  --neutral-50: #f0f3f7;
+  --neutral-100: #e3e8ef;
+  --neutral-500: #677189;
+  --neutral-700: #36405a;
+  --neutral-900: #101828;
+
+  /* semantic */
+  --success-50: #dcfce7;
+  --success-600: #15803d;
+  --error-50: #fee2e2;
+  --error-700: #b91c1c;
+  --status-error: #e5484d;
+  --status-warning: #f5a524;
+  --warning-50: #fef3c7;
+  --warning-700: #92400e;
+  --info-50: #e0f7fa;
+
+  /* sidebar */
+  --sidebar-bg: var(--navy-900);
+  --sidebar-text: rgba(255, 255, 255, 0.78);
+  --sidebar-muted: rgba(255, 255, 255, 0.45);
+
+  /* shape & depth */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 3px rgba(15, 23, 41, 0.04);
+  --shadow-pop: 0 12px 32px rgba(15, 23, 41, 0.16);
+
+  /* type */
+  --font: 'Tajawal', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* layout */
+  --sidebar-w: 264px;
+  --topbar-h: 68px;
+  --page-pad: 32px;
+}
+
+@media (max-width: 1024px) { :root { --page-pad: 24px; } }
+@media (max-width: 640px) { :root { --page-pad: 16px; --topbar-h: 60px; } }

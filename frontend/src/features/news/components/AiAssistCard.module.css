@@ -1,0 +1,7 @@
+.tiles { display: flex; flex-direction: column; gap: 16px; }
+.tile { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border: 1px solid var(--neutral-100); border-radius: var(--radius-xl); background: var(--neutral-0); }
+.ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-lg); background: rgba(10, 63, 139, 0.08); color: var(--navy-800); }
+.title { font-weight: 500; font-size: 14px; line-height: 22px; color: var(--navy-900); }
+.text { font-size: 12px; line-height: 18px; color: var(--neutral-700); }
+.insert { padding: 0; background: none; border: 0; font: 700 13px/18px var(--font); color: var(--lime-700); }
+.insert:hover { text-decoration: underline; }

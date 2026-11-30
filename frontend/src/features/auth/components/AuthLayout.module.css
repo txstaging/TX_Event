@@ -1,0 +1,22 @@
+.page { min-height: 100vh; display: flex; background: var(--neutral-25); }
+.brand { flex: none; width: 560px; max-width: 40%; display: flex; flex-direction: column; gap: 20px; padding: 56px 56px 48px; background: var(--navy-900); color: #fff; }
+.logo { width: 99px; height: 72px; object-fit: contain; }
+.spacer { flex: 1; min-height: 20px; }
+.headline { font-size: 32px; line-height: 40px; font-weight: 800; }
+.lead { font-size: 16px; line-height: 26px; color: #c2cad6; }
+.points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; font-size: 14px; line-height: 22px; color: var(--neutral-100); }
+.points li { display: flex; align-items: center; gap: 10px; }
+.points li :global(.tx-icon) { color: var(--lime-500); }
+.gap { height: 40px; }
+.copy { font-size: 12px; line-height: 18px; color: var(--neutral-500); }
+.panel { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 48px 24px; }
+.form { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 20px; }
+
+@media (max-width: 1100px) { .brand { padding: 40px 32px 32px; } .headline { font-size: 26px; line-height: 34px; } }
+@media (max-width: 900px) {
+  .page { flex-direction: column; }
+  .brand { width: auto; max-width: none; flex-direction: row; align-items: center; padding: 20px 24px; gap: 0; }
+  .brand > :not(.logo) { display: none; }
+  .logo { width: 66px; height: 48px; }
+  .panel { align-items: flex-start; padding: 32px 16px 48px; }
+}

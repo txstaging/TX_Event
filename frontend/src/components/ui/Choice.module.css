@@ -1,0 +1,12 @@
+.choice { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--neutral-700); cursor: pointer; }
+.box { appearance: none; margin: 0; width: 18px; height: 18px; flex: none; border: 1.5px solid #b9c2d3; border-radius: 5px; background: #fff; display: grid; place-content: center; cursor: pointer; }
+.box:checked { background: var(--primary-btn); border-color: var(--primary-btn); }
+.box:checked::after { content: ''; width: 9px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px, -1px); }
+.radio { border-radius: 50%; }
+.radio:checked::after { width: 8px; height: 8px; border: 0; border-radius: 50%; background: #fff; transform: none; }
+.sw { appearance: none; margin: 0; width: 38px; height: 22px; flex: none; border-radius: 999px; background: #c5cddb; position: relative; cursor: pointer; transition: background .15s; }
+.sw::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.sw:checked { background: var(--primary-btn); }
+.sw:checked::after { transform: translateX(16px); }
+[dir='rtl'] .sw:checked::after { transform: translateX(-16px); }
+.sw:disabled, .box:disabled { opacity: .5; cursor: not-allowed; }

@@ -1,0 +1,33 @@
+.page { display: flex; flex-direction: column; gap: 24px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+.main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.sec { overflow: hidden; }
+.sec > div { margin-top: 14px; }
+.flat { border: 0; border-radius: 0; box-shadow: none; border-top: 1px solid var(--neutral-100); }
+.fieldCell { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: grab; }
+.dragging { opacity: .4; }
+.grip { color: var(--neutral-500); }
+.name { color: var(--neutral-900); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.rules { color: var(--neutral-700); }
+.ops { display: inline-flex; gap: 2px; }
+.icoBtn { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; background: none; border-radius: var(--radius-md); color: var(--neutral-500); }
+.icoBtn:hover:not(:disabled) { background: var(--neutral-50); color: var(--neutral-900); }
+.icoBtn:disabled { opacity: .35; cursor: not-allowed; }
+.flip :global(.tx-icon) { transform: rotate(180deg); }
+.linkBtn { border: 0; background: none; padding: 0; font-size: 14px; color: var(--neutral-700); text-decoration: underline; text-underline-offset: 3px; }
+.linkBtn:hover { color: var(--navy-800); }
+.close { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 0; background: none; color: var(--neutral-500); border-radius: var(--radius-md); }
+.close:hover { background: rgba(0, 0, 0, .06); }
+
+.settings { position: sticky; top: 16px; }
+.settingsBody { display: flex; flex-direction: column; gap: 16px; }
+.rtl label, .rtl p { text-align: end; }
+.rtl label { text-align: right; }
+.hint { font-size: 13px; color: var(--neutral-500); }
+.reqRow { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--neutral-100); font-weight: 500; font-size: 14px; color: var(--neutral-900); }
+
+.form { display: flex; flex-direction: column; gap: 14px; }
+.consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--neutral-700); }
+.consent small { display: block; color: var(--neutral-500); font-size: 12px; }
+
+@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } .settings { position: static; } }

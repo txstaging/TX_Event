@@ -1,0 +1,27 @@
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px; border: 1px solid var(--neutral-100); border-radius: var(--radius-pill); background: var(--neutral-0); font: 700 12px/1 var(--font); color: var(--neutral-700); }
+.chip span { font-weight: 500; color: var(--neutral-500); }
+.chip:hover { background: var(--neutral-25); }
+.chipOn { background: var(--lime-50); border-color: var(--lime-500); color: var(--lime-700); }
+.chipOn span { color: var(--lime-700); }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 16px; border-bottom: 1px solid var(--neutral-100); }
+.search { flex: 0 1 300px; min-width: 200px; }
+.filter { width: auto; min-width: 120px; flex: none; }
+.export { margin-inline-start: auto; }
+.flat { border: 0; border-radius: 0; box-shadow: none; }
+.link { color: var(--lime-700); }
+.more { background: none; border: 0; color: var(--neutral-500); padding: 4px; border-radius: var(--radius-md); }
+.more:hover { background: var(--neutral-50); color: var(--neutral-900); }
+
+.errCard { min-height: 420px; }
+.errWrap { display: grid; place-items: center; padding: 80px 16px; }
+.errWrap > div { width: min(100%, 320px); border: 1px solid var(--neutral-100); border-radius: var(--radius-2xl); padding: 32px 24px; }
+
+@media (max-width: 640px) {
+  .search { flex-basis: 100%; }
+  .filter { flex: 1 1 140px; }
+  .export { margin-inline-start: 0; }
+}
+@media (max-width: 640px) { .flat td[data-label='more'] { display: none !important; } }
+.ellip { display: block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -1,0 +1,19 @@
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.grid { stroke: var(--neutral-100); stroke-dasharray: 2 3; }
+.tick { font-size: 11px; fill: var(--neutral-500); font-family: var(--font); }
+.cursor { stroke: var(--neutral-500); stroke-width: 1; stroke-dasharray: 3 3; }
+.tip { position: absolute; top: 4px; transform: translateX(-50%); pointer-events: none; display: flex; flex-direction: column; background: var(--navy-900); color: #fff; padding: 6px 10px; border-radius: var(--radius-md); font-size: 12px; white-space: nowrap; }
+.tip small { opacity: .7; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 12.5px; color: var(--neutral-700); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 8px; height: 8px; border-radius: 50%; }
+.donut { position: relative; flex: none; }
+.donut svg { width: 100%; height: 100%; }
+.donutCenter { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.donutCenter b { font-size: 20px; color: var(--navy-900); }
+.donutCenter small { font-size: 11.5px; color: var(--neutral-500); }
+.bars { display: flex; align-items: flex-end; gap: clamp(6px, 2%, 18px); width: 100%; }
+.barCol { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 8px; }
+.barCol i { display: block; border-radius: 4px 4px 0 0; min-height: 4px; }
+.barCol small { text-align: center; font-size: 11px; color: var(--neutral-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

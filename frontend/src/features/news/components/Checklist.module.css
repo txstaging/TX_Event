@@ -1,0 +1,5 @@
+.list { display: flex; flex-direction: column; gap: 12px; list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 22px; color: var(--neutral-700); }
+.list li > :first-child { margin-top: 3px; }
+.ok > :first-child { color: var(--success-600); }
+.bad > :first-child { color: var(--error-700); }

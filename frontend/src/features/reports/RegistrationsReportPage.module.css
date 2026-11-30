@@ -1,0 +1,12 @@
+.kpis { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .kpis { grid-template-columns: minmax(0, 1fr); } }
+
+.defs { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.defs li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 22px; color: var(--neutral-700); }
+.defs li > :first-child { margin-block-start: 3px; color: var(--navy-800); }
+
+.conv { display: grid; gap: 6px; min-width: 120px; }
+.conv span { font-size: 12.5px; font-weight: 600; color: var(--neutral-700); line-height: 18px; }
+.conv i { display: block; width: 100px; max-width: 100%; height: 6px; border-radius: 999px; background: var(--neutral-100); position: relative; overflow: hidden; }
+.conv i::after { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--v); background: var(--lime-500); border-radius: inherit; }

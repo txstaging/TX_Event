@@ -1,0 +1,3 @@
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 4px 2px; font-size: 13px; color: var(--neutral-500); }
+.btns { display: flex; align-items: center; gap: 10px; }
+.page { font-weight: 700; color: var(--neutral-700); }

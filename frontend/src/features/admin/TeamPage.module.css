@@ -1,0 +1,15 @@
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 16px; border-bottom: 1px solid var(--neutral-100); }
+.search { flex: 0 1 300px; min-width: 200px; }
+.filter { width: auto; min-width: 120px; flex: none; }
+.flat { border: 0; border-radius: 0; box-shadow: none; }
+.member { display: inline-flex; align-items: center; gap: 10px; }
+.member b { font-weight: 500; color: var(--neutral-900); }
+.muted { color: var(--neutral-500); }
+.dismiss { background: none; border: 0; color: var(--neutral-500); padding: 2px; border-radius: var(--radius-sm); }
+.dismiss:hover { color: var(--neutral-900); }
+@media (max-width: 640px) {
+  .search { flex-basis: 100%; }
+  .filter { flex: 1 1 140px; }
+}
+.flat td[data-label='menu']::before { content: none; }
+.hint { background: color-mix(in srgb, var(--navy-800) 10%, white); border-color: color-mix(in srgb, var(--navy-800) 18%, white); color: var(--navy-900); }

@@ -1,0 +1,9 @@
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--radius-pill); font-weight: 700; font-size: 12px; line-height: 18px; white-space: nowrap; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.success { background: var(--success-50); color: var(--success-600); }
+.error { background: var(--error-50); color: var(--error-700); }
+.warning { background: var(--warning-50); color: var(--warning-700); }
+.info { background: var(--info-50); color: #0e7490; }
+.neutral { background: var(--neutral-50); color: var(--neutral-700); }
+.navy { background: #e6ecf7; color: var(--navy-800); }
+.purple { background: #f1e6f6; color: var(--purple-600); }

@@ -1,0 +1,26 @@
+.title { font-size: 26px; line-height: 34px; font-weight: 700; color: var(--navy-900); }
+.sub { font-size: 14px; line-height: 22px; color: var(--neutral-500); margin-top: -8px; }
+.note { font-size: 12px; line-height: 18px; color: var(--neutral-500); }
+.form { display: flex; flex-direction: column; gap: 20px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.link { font-size: 13px; font-weight: 700; color: var(--lime-700); background: none; border: 0; padding: 0; cursor: pointer; }
+.link:hover { text-decoration: underline; }
+.full { width: 100%; }
+.center { font-size: 14px; color: var(--neutral-500); display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.badgeIcon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+.okIcon { background: var(--success-50); color: var(--success-600); }
+.errIcon { background: var(--error-50); color: var(--status-error); }
+.close { border: 0; background: none; color: inherit; cursor: pointer; padding: 2px; opacity: .8; display: grid; }
+.welcome { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--neutral-0); border: 1px solid var(--neutral-100); border-radius: var(--radius-xl); }
+.welcome b { display: block; font-size: 13px; color: var(--navy-900); }
+.welcome p { font-size: 12px; line-height: 18px; color: var(--neutral-500); }
+.choices { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.choice { width: 100%; display: flex; align-items: center; gap: 14px; text-align: start; padding: 16px; background: var(--neutral-0); border: 1px solid var(--neutral-100); border-radius: var(--radius-xl); cursor: pointer; }
+.choice:hover { border-color: #cfd6e2; }
+.choice[aria-checked='true'] { border: 2px solid var(--lime-500); background: var(--lime-50); padding: 15px; }
+.choice:focus-visible { outline: 3px solid rgba(124, 188, 14, .35); outline-offset: 2px; }
+.choiceText { flex: 1; min-width: 0; }
+.choiceText b { display: block; font-size: 13px; color: var(--navy-900); }
+.choiceText span { display: block; font-size: 12px; color: var(--neutral-500); margin-top: 2px; }
+.form input:not([type="checkbox"]):not([type="radio"]) { height: 44px; }
+.form input:disabled { background: var(--neutral-50); }

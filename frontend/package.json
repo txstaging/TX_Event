@@ -1,0 +1,20 @@
+{
+  "name": "tx-events-admin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TX EVENTS — organizer admin console (Next.js), implemented from the Figma Admin UI (Hi-fi)",
+  "scripts": {
+    "dev": "next dev -p 5173",
+    "build": "next build",
+    "start": "next start -p 5173",
+    "preview": "next start -p 4173"
+  },
+  "dependencies": {
+    "next": "15.5.29",
+    "react": "19.1.10",
+    "react-dom": "19.1.10"
+  },
+  "devDependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}

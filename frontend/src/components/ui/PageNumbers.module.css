@@ -1,0 +1,7 @@
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 16px; border-top: 1px solid var(--neutral-100); font-size: 12px; color: var(--neutral-500); }
+.btns { display: flex; align-items: center; gap: 6px; }
+.btn { min-width: 36px; height: 36px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--neutral-100); border-radius: var(--radius-lg); background: var(--neutral-0); font: 700 12px/1 var(--font); color: var(--neutral-700); }
+.btn:hover:not(:disabled):not(.on) { background: var(--neutral-25); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.on { background: var(--primary-btn); border-color: var(--primary-btn); color: #fff; }
+.gap { border-color: var(--neutral-100); }

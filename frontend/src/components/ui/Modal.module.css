@@ -1,0 +1,12 @@
+.backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(11, 31, 69, .5); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+.dialog { background: var(--neutral-0); border-radius: var(--radius-2xl); box-shadow: var(--shadow-pop); width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; outline: none; }
+.sm { max-width: 440px; }
+.md { max-width: 560px; }
+.lg { max-width: 760px; }
+.head { display: flex; justify-content: space-between; gap: 16px; padding: 20px 24px 0; }
+.title { font-size: 18px; font-weight: 700; color: var(--navy-900); }
+.sub { font-size: 13px; color: var(--neutral-500); margin-top: 2px; }
+.x { width: 32px; height: 32px; flex: none; border: 0; background: var(--neutral-50); border-radius: 50%; font-size: 20px; line-height: 1; color: var(--neutral-700); }
+.body { padding: 16px 24px; overflow-y: auto; font-size: 14px; color: var(--neutral-700); display: flex; flex-direction: column; gap: 14px; }
+.foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding: 14px 24px 20px; border-top: 1px solid var(--neutral-50); }
+@media (max-width: 480px) { .foot > * { flex: 1; } }

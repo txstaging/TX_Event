@@ -1,0 +1,24 @@
+# Local development database only.
+#   docker compose up -d
+# Uses host port 5433 so it never collides with a PostgreSQL installed on your machine.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: tx-events-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tx_events
+      POSTGRES_PASSWORD: tx_events
+      POSTGRES_DB: tx_events
+    ports:
+      - "5433:5432"
+    volumes:
+      - tx_events_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tx_events -d tx_events"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  tx_events_pgdata:
