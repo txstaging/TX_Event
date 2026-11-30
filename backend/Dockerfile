@@ -1,33 +1,28 @@
-# syntax=docker/dockerfile:1
+# TX EVENTS API — image for the shared development server (see DEPLOY_DOCKER.md).
+# Runs with NODE_ENV=development so the frontend/Flutter teams get OTP codes in responses,
+# the mock payment simulator and the demo seed. Dev dependencies (pino-pretty, sequelize-cli)
+# are therefore installed on purpose.
+FROM node:22-bookworm-slim
 
-FROM node:22-bookworm-slim AS dependencies
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --include=dev && npm cache clean --force
 
-# sequelize-cli is a development dependency, available only in this one-off image.
-FROM dependencies AS migrations
-ENV NODE_ENV=production
+COPY package.json package-lock.json ./
+RUN npm ci && npm cache clean --force
+
 COPY .sequelizerc ./
 COPY src ./src
+COPY scripts ./scripts
+
+# Uploads and CSV exports live here; mounted as a named volume by compose.
+RUN mkdir -p storage/uploads storage/exports && chown -R node:node /app/storage
+
 USER node
-CMD ["node", "node_modules/sequelize-cli/lib/sequelize", "db:migrate"]
-
-FROM dependencies AS production-dependencies
-RUN npm prune --omit=dev && npm cache clean --force
-
-FROM node:22-bookworm-slim AS runtime
-ENV NODE_ENV=production \
+ENV NODE_ENV=development \
     PORT=4000
-WORKDIR /app
-COPY --from=production-dependencies /app/node_modules ./node_modules
-COPY package.json ./
-COPY src ./src
-COPY scripts/create-platform-admin.js ./scripts/create-platform-admin.js
-RUN mkdir -p storage/uploads storage/exports && chown -R node:node storage
-USER node
 EXPOSE 4000
-HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
-    CMD ["node", "-e", "fetch('http://127.0.0.1:4000/health/ready', { signal: AbortSignal.timeout(4000) }).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
-CMD ["node", "src/server.js"]
 
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:4000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+# Apply pending migrations, then start the API.
+CMD ["sh", "-c", "npx sequelize-cli db:migrate && node src/server.js"]

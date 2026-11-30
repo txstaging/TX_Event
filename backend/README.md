@@ -21,7 +21,6 @@ tickets, access rights, content, check-in and AI (SRS §3): clients never decide
 ## Quick start
 
 Prerequisites: **Node 20+** and **PostgreSQL 14+** installed on your machine (a UTF-8 database — Arabic content!).
-**Docker is not required** — it is only an optional alternative (see the end of this section).
 
 ```powershell
 # 1) create the database (UTF-8) in your local PostgreSQL — password = the one you chose at install
@@ -39,8 +38,6 @@ npm run dev                     # http://localhost:4000   (health: /health, read
 (If `psql` is not on your PATH, create the database from pgAdmin: *Databases → Create → Database*, encoding `UTF8`.
 If your password contains special characters such as `@` or `#`, URL-encode them in `DATABASE_URL`, e.g. `@` → `%40`.)
 
-Optional — no local Postgres? `docker compose up -d` starts one on `localhost:5433` (user/pass/db = `tx_events`); use
-`DATABASE_URL=postgres://tx_events:tx_events@localhost:5433/tx_events`.
 (The **encoding** is what matters: a database created with a legacy Windows encoding such as `WIN1252` cannot store Arabic
 and the API will fail with a 500 on the first Arabic insert. Check with `SELECT pg_encoding_to_char(encoding) FROM pg_database;`.)
 
@@ -95,7 +92,7 @@ backend/
 ├─ tests/                                integration tests against a real PostgreSQL (≈170 tests)
 ├─ docs/                                 documentation (see below)
 ├─ scripts/                              list-routes, reset-db
-├─ docker-compose.yml · .env.example · .sequelizerc
+└─ .env.example · .sequelizerc
 ```
 
 Rules of the house: *routes → service → models*; modules talk through **domain events** (`shared/bus.js`), not imports;
@@ -124,9 +121,9 @@ Tests hit a **real PostgreSQL** (no mocks for the database) and truncate all tab
 name contains `test`:
 
 ```bash
-createdb tx_events_test   # or via docker exec / psql, UTF-8
-DATABASE_URL=postgres://tx_events:tx_events@localhost:5433/tx_events_test npm run db:migrate
-DATABASE_URL=postgres://tx_events:tx_events@localhost:5433/tx_events_test npm test
+createdb -U postgres tx_events_test
+DATABASE_URL=postgres://postgres:YOUR_PASSWORD@localhost:5432/tx_events_test npm run db:migrate
+DATABASE_URL=postgres://postgres:YOUR_PASSWORD@localhost:5432/tx_events_test npm test
 ```
 PowerShell: `$env:DATABASE_URL="postgres://…/tx_events_test"; npm run db:migrate; npm test`.
 Tests are named after SRS requirement/UAT ids (e.g. *UAT-02 unsigned payment callbacks issue no ticket*). `tests/90-e2e-journey.test.js`
@@ -143,8 +140,8 @@ runs the whole phase-1 journey: browse → register → pay → ticket → agend
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | tables, state machines, migration rules |
 | **[docs/MOBILE_APP.md](docs/MOBILE_APP.md)** | **mobile app (Figma v3 design): every screen → the endpoints it calls**, guest mode, booking / pay-later / refund rules |
 | **[docs/api-map.html](docs/api-map.html)** | **the whole API as a web page** — open it in a browser: filter by client (web / mobile / scanner), search by path or by mobile screen id (`M-09c`), «new in v3» filter, fields and rules per endpoint (generated: `npm run docs`) |
-| **[docs/API_REFERENCE.md](docs/API_REFERENCE.md)** | **complete reference of all 279 endpoints** — auth, permissions, path/query/body fields, rules and error codes (generated from the code: `npm run docs`) |
-| **[docs/postman/](docs/postman/README.md)** | **Postman collection (279 requests) + environment** — import and call the API in two minutes (generated: `npm run docs`) |
+| **[docs/API_REFERENCE.md](docs/API_REFERENCE.md)** | **complete reference of all 403 endpoints** — auth, permissions, path/query/body fields, rules and error codes (generated from the code: `npm run docs`) |
+| **[docs/postman/](docs/postman/README.md)** | **Postman collection (403 requests) + environment** — import and call the API in two minutes (generated: `npm run docs`) |
 | [docs/API.md](docs/API.md) · [docs/API_ROUTES.md](docs/API_ROUTES.md) | API conventions and main flows · plain route list |
 | [docs/SRS_TRACEABILITY.md](docs/SRS_TRACEABILITY.md) | requirement id → implementation, and what is deferred |
 
@@ -155,16 +152,6 @@ Everything comes from environment variables (see `.env.example`, parsed only in 
 (`none` = deterministic, no external calls), `MAIL_TRANSPORT`, `ENABLE_SCHEDULER`.
 In production the server **refuses to start** with default/weak secrets, and dev shortcuts (`EXPOSE_DEV_SECRETS`, the mock payment
 simulator) are disabled.
-
-## Before going to production
-
-- [ ] Generate strong, distinct secrets (`JWT_ACCESS_SECRET`, `PAYMENT_WEBHOOK_SECRET`, `SCAN_BUNDLE_SECRET`); set `NODE_ENV=production`.
-- [ ] Implement the real **payment provider** (`src/modules/commerce/payments/providers/`) — `createCheckout`, `verifyWebhook`, `refund` — and the real **e-mail / push / SMS** transports (`shared/services/mailer.js`, notifications delivery).
-- [ ] Add **MFA** for owners/finance/supervisors (SRS §10.1) and Apple/Google sign-in if wanted (`auth.service.js`).
-- [ ] TLS termination, `trust proxy`, CORS origins, database backups/RPO, secrets manager, log shipping/metrics.
-- [ ] Run load tests against SRS §11 targets; review jurisdiction/data-residency (Egypt/KSA/UAE) decisions (DEC-08/DEC-10).
-- [ ] Decide the open items of the SRS decision log (§15); several map to a single setting (see *Changing the prototype*).
-- [ ] The in-process scheduler is fine for one or a few instances; move jobs to a queue if volumes require it.
 
 ## Status
 

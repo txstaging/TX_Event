@@ -15,7 +15,6 @@
     "db:migrate:status": "sequelize-cli db:migrate:status",
     "db:migration:new": "sequelize-cli migration:generate --name",
     "db:seed": "node src/database/seed.js && node src/database/seed-mobile.js",
-    "admin:create": "node scripts/create-platform-admin.js",
     "db:reset": "node scripts/reset-db.js",
     "routes": "node scripts/list-routes.js",
     "docs:api": "node scripts/generate-api-docs.js",
