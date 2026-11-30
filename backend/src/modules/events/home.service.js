@@ -142,7 +142,10 @@ async function interestMatches(user) {
     ],
   });
   const byEvent = new Map();
-  for (const l of links) byEvent.set(l.eventId, { startsAt: l.event.startsAt, interests: [...((byEvent.get(l.eventId) || {}).interests || []), l.interest] });
+  for (const l of links) {
+    if (!byEvent.has(l.eventId)) byEvent.set(l.eventId, { startsAt: l.event.startsAt, interests: [] });
+    byEvent.get(l.eventId).interests.push(l.interest);
+  }
   for (const entry of byEvent.values()) entry.interests.sort((a, b) => a.sortOrder - b.sortOrder || (a.key < b.key ? -1 : 1));
   return byEvent;
 }

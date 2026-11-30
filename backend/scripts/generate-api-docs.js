@@ -297,13 +297,13 @@ function build() {
   out.push('## Errors', '');
   out.push('| HTTP | `code` examples | Meaning |', '|---|---|---|',
     '| 400 | `BAD_REQUEST`, `INVALID_JSON`, `TOKEN_INVALID` | malformed request |',
-    '| 401 | `UNAUTHORIZED`, `TOKEN_EXPIRED`, `INVALID_TOKEN`, `SESSION_REVOKED`, `INVALID_CREDENTIALS`, `INVALID_SIGNATURE` | not authenticated |',
-    '| 403 | `PERMISSION_DENIED`, `ACCOUNT_DISABLED`, `NOT_ELIGIBLE`, `ACCESS_NOT_ELIGIBLE`, `EMERGENCY_PUBLISHING_REQUIRED` | authenticated but not allowed |',
+    '| 401 | `UNAUTHORIZED`, `TOKEN_EXPIRED`, `INVALID_TOKEN`, `SESSION_REVOKED`, `INVALID_CREDENTIALS`, `OTP_INVALID`, `INVALID_SIGNATURE` | not authenticated |',
+    '| 403 | `PERMISSION_DENIED`, `ACCOUNT_DISABLED`, `NOT_ELIGIBLE`, `ACCESS_NOT_ELIGIBLE`, `EVENT_SPACE_LOCKED`, `COMMUNITY_JOIN_REQUIRED`, `TICKET_EMAIL_MISMATCH`, `EMERGENCY_PUBLISHING_REQUIRED` | authenticated but not allowed |',
     '| 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` | missing — **also** used for other tenants\' ids |',
     '| 409 | `ALREADY_EXISTS`, `INVALID_STATUS_TRANSITION`, `EVENT_LOCKED`, `SOLD_OUT`, `SESSION_FULL`, `MEETING_OVERLAP`, `RESOURCE_BUSY` | state/uniqueness conflict |',
     '| 410 | `GONE` | expired (e.g. export download) |',
     '| 422 | `VALIDATION_FAILED` (+ `details[{ field, code, message }]`), `PUBLISH_BLOCKED`, `SESSION_VALIDATION_FAILED`, `WEIGHTS_MUST_TOTAL_100`, `MISSING_PROVENANCE`, `NOT_OVERRIDABLE` | invalid input or business rule |',
-    '| 429 | `RATE_LIMITED`, `ACCOUNT_LOCKED`, `OTP_TOO_SOON` | slow down |',
+    '| 429 | `RATE_LIMITED`, `ACCOUNT_LOCKED`, `OTP_RESEND_TOO_SOON`, `OTP_LOCKED` | slow down |',
     '| 501 | `SOCIAL_LOGIN_NOT_ENABLED`, `ACTION_NOT_SUPPORTED` | not implemented |',
     '| 500 | `INTERNAL_ERROR` | bug — report with `correlation_id` |', '');
 

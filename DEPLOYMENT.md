@@ -38,11 +38,16 @@ CORS_ORIGINS=http://YOUR_VPS_IP:3000
 TRUST_PROXY_HOPS=0
 POSTGRES_PASSWORD=<a-generated-secret>
 JWT_ACCESS_SECRET=<a-different-generated-secret>
-PAYMENT_WEBHOOK_SECRET=<a-different-generated-secret>
 SCAN_BUNDLE_SECRET=<a-different-generated-secret>
+PAYMENT_PROVIDER=mock
+PAYMENT_WEBHOOK_SECRET=
 ```
 
-Run `openssl rand -hex 48` **four separate times** and paste a different result into each secret field.
+Run `openssl rand -hex 48` **three separate times** and paste a different result into `POSTGRES_PASSWORD`,
+`JWT_ACCESS_SECRET`, and `SCAN_BUNDLE_SECRET`.
+With `PAYMENT_PROVIDER=mock`, you can leave `PAYMENT_WEBHOOK_SECRET` empty: the backend generates a private temporary
+key on every startup. Set a fixed generated webhook secret if you want to sign mock callbacks from Postman.
+Real payment providers require an explicitly configured strong webhook secret.
 Replace `YOUR_VPS_IP` with your real server IP. `APP_BASE_URL` must be the full public **backend** URL, with no trailing
 slash; uploaded-image and email links use it. `CORS_ORIGINS` must include the **frontend** origin, including its port.
 Keep `TRUST_PROXY_HOPS=0` for direct access so callers cannot select their own IP through forwarded headers.
@@ -121,7 +126,9 @@ The containers deploy the current application; they do not supply external vendo
   invitations, password resets, and tickets. With `MAIL_TRANSPORT=log`, email contents appear in backend logs and real
   users do not receive them. Production disables returning development codes/tokens in API responses.
 - Payments currently use the **mock** provider. Implement and configure a real payment adapter before accepting money.
-  Setting another provider name alone does not implement that provider.
+  Setting another provider name alone does not implement that provider. A configured webhook secret is optional in mock
+  mode, and signed webhook verification remains enabled. The automatic key changes when the backend restarts; a configured
+  key stays stable. The development payment simulator remains disabled when `NODE_ENV=production`.
 - Google/Apple sign-in needs the correct client IDs. AI calls need a supported provider URL, key, and model.
 
 The initial platform administrator can log in without an email transport, but organizer invitation acceptance requires

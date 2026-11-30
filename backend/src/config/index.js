@@ -5,6 +5,7 @@
  * code base imports `config` and never touches `process.env` directly.
  */
 require('dotenv').config({ quiet: true });
+const { randomBytes } = require('node:crypto');
 
 const env = process.env;
 
@@ -15,6 +16,7 @@ const list = (v, d = []) => (v ? String(v).split(',').map((s) => s.trim()).filte
 const nodeEnv = env.NODE_ENV || 'development';
 const isProd = nodeEnv === 'production';
 const isTest = nodeEnv === 'test';
+const paymentProvider = env.PAYMENT_PROVIDER || 'mock';
 
 const config = {
   env: nodeEnv,
@@ -79,8 +81,10 @@ const config = {
   },
 
   payments: {
-    provider: env.PAYMENT_PROVIDER || 'mock',
-    webhookSecret: env.PAYMENT_WEBHOOK_SECRET || 'dev-webhook-secret',
+    provider: paymentProvider,
+    // Mock deployments can boot without a configured gateway secret. Generate a private per-process key;
+    // keep webhook verification enabled, and require a stable configured key for real providers.
+    webhookSecret: env.PAYMENT_WEBHOOK_SECRET || (isProd && paymentProvider === 'mock' ? randomBytes(48).toString('hex') : 'dev-webhook-secret'),
     toleranceSeconds: int(env.PAYMENT_WEBHOOK_TOLERANCE_SECONDS, 300),
   },
 

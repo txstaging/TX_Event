@@ -102,6 +102,8 @@ async function checkedInterestIds(interestIds, transaction) {
 /** Replace the event's interest tags with exactly `interestIds` (inside the caller's transaction). */
 async function replaceInterests(eventId, interestIds, transaction) {
   const wanted = await checkedInterestIds(interestIds, transaction);
+  // the event row lock serialises two re-tags of the same event (the link table has a unique index)
+  await Event.findByPk(eventId, { attributes: ['id'], transaction, lock: transaction.LOCK.UPDATE });
   await EventInterest.destroy({ where: { eventId }, transaction });
   if (wanted.length) await EventInterest.bulkCreate(wanted.map((interestId) => ({ eventId, interestId })), { transaction });
   return wanted;
