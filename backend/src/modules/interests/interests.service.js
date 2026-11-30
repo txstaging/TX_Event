@@ -47,6 +47,35 @@ async function list(lang) {
   return interests.map((i) => ({ ...card(i, lang), eventCount: events.get(i.id) || 0, communityCount: communities.get(i.id) || 0 }));
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The community shown under the events of an interest (M-08d): official first, then featured, then the largest. */
+async function relatedCommunity(interestId, user, lang) {
+  if (!models.Community || !models.CommunityInterest) return { communityCount: 0, community: null };
+  const links = await models.CommunityInterest.findAll({ where: { interestId }, attributes: ['communityId'], raw: true });
+  if (!links.length) return { communityCount: 0, community: null };
+  const where = { id: { [Op.in]: links.map((l) => l.communityId) }, kind: C.COMMUNITY_KIND.TX, status: C.COMMUNITY_STATUS.ACTIVE };
+  const [communityCount, top] = await Promise.all([
+    models.Community.count({ where }),
+    models.Community.findOne({ where, order: [['official', 'DESC'], ['featured', 'DESC'], ['memberCount', 'DESC'], ['createdAt', 'ASC']] }),
+  ]);
+  if (!top) return { communityCount, community: null };
+  const isMember = user ? (await models.CommunityMember.count({ where: { communityId: top.id, userId: user.id } })) > 0 : false;
+  return { communityCount, community: { id: top.id, name: pick(top.name, lang, lang === 'ar' ? 'en' : 'ar').text, imageUrl: top.imageUrl || null, memberCount: top.memberCount, official: top.official, isMember } };
+}
+
+/** GET /interests/:key (M-08d «32 فعالية قادمة · 5 مجتمعات»). `keyOrId` is the interest key or its id; retired interests are 404. */
+async function detail(keyOrId, user, lang) {
+  const interest = await Interest.findOne({ where: { ...(UUID.test(keyOrId) ? { id: keyOrId } : { key: String(keyOrId).toLowerCase() }), active: true } });
+  if (!interest) throw notFound('Interest');
+  const [events, related, mine] = await Promise.all([
+    eventCounts(),
+    relatedCommunity(interest.id, user, lang),
+    user ? UserInterest.count({ where: { userId: user.id, interestId: interest.id } }) : 0,
+  ]);
+  return { ...card(interest, lang), eventCount: events.get(interest.id) || 0, communityCount: related.communityCount, relatedCommunity: related.community, isMine: mine > 0 };
+}
+
 // ── The person's own picks ──────────────────────────────────
 const idsOf = async (userId) => (await UserInterest.findAll({ where: { userId }, attributes: ['interestId'], raw: true })).map((r) => r.interestId);
 
@@ -125,4 +154,4 @@ async function remove(req, id) {
   await audit.record(req, { action: 'interest.deleted', objectType: 'interest', objectId: id, objectLabel: before.key, before });
 }
 
-module.exports = { RECOMMENDED_MINIMUM, VISIBLE_EVENT_STATUSES, list, eventCounts, communityCounts, idsOf, mine, replaceMine, adminList, create, update, remove };
+module.exports = { RECOMMENDED_MINIMUM, VISIBLE_EVENT_STATUSES, list, detail, eventCounts, communityCounts, idsOf, mine, replaceMine, adminList, create, update, remove };

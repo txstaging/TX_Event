@@ -37,6 +37,8 @@ const eventBody = {
   legalNotices: z.record(z.any()),
   reEntryPolicy: z.enum(['single', 'multiple']),
   settings: z.record(z.any()),
+  /** What the event is about (Explore filter, Home «يناسب اهتمامك»). The list replaces the previous tags; at most 5. */
+  interestIds: z.array(z.string().uuid()).max(5),
 };
 
 const createEvent = z
@@ -98,9 +100,20 @@ const track = { name: i18nString(120), color: z.string().regex(/^#[0-9a-fA-F]{6}
 const createTrack = z.object(track).partial().required({ name: true });
 const updateTrack = z.object(track).partial();
 
+/** Explore (M-08a). `section` / `month` are the older filters and keep working. */
 const publicList = z.object({
   q: z.string().trim().max(100).optional(),
-  city: z.string().optional(),
+  city: z.string().trim().max(100).optional(),
+  /** interest id or key */
+  interest: z.string().trim().min(1).max(60).optional(),
+  when: z.enum(['today', 'this_week', 'this_month', 'next_month']).optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  /** IANA zone used for `when` (default Africa/Cairo) */
+  tz: timezone.optional(),
+  price: z.enum(['free', 'paid']).optional(),
+  sort: z.enum(['soonest', 'popular', 'price_low']).optional(),
+  organizerId: z.string().uuid().optional(),
   section: z.enum(['recommended', 'this_month', 'upcoming']).optional(),
   month: z.string().regex(/^\d{4}-\d{2}$/).optional(),
   lang: lang.optional(),
@@ -108,4 +121,8 @@ const publicList = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).optional(),
 });
 
-module.exports = { createEvent, updateEvent, listEvents, changeStatus, createVenue, updateVenue, createZone, updateZone, createRoom, updateRoom, createTrack, updateTrack, publicList };
+const langQuery = z.object({ lang: lang.optional() }).passthrough();
+
+module.exports = {
+  langQuery,
+  createEvent, updateEvent, listEvents, changeStatus, createVenue, updateVenue, createZone, updateZone, createRoom, updateRoom, createTrack, updateTrack, publicList };

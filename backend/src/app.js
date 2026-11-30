@@ -20,7 +20,7 @@ function createApp() {
   require('./shared/bus').loadListeners();
 
   app.disable('x-powered-by');
-  if (config.isProd) app.set('trust proxy', 1);
+  app.set('trust proxy', config.trustProxyHops);
 
   app.use(requestContext);
   app.use(

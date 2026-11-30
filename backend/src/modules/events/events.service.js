@@ -1,17 +1,18 @@
 'use strict';
 
 /**
- * Event lifecycle: create / edit / status machine / readiness / version history / public catalog.
+ * Event lifecycle: create / edit / status machine / readiness / version history.
+ * The attendee-facing catalogue (Explore, event page, Home) lives in catalog.service.js / home.service.js.
  */
 const { Op, fn, col: sqlCol, QueryTypes } = require('sequelize');
 const { sequelize, models } = require('../../database');
 const { conflict, unprocessable, forbidden, badRequest } = require('../../shared/errors');
 const C = require('../../shared/constants');
-const { pick, languagesOf } = require('../../shared/i18n');
+const { languagesOf } = require('../../shared/i18n');
 const audit = require('../../shared/services/audit');
 const bus = require('../../shared/bus');
 
-const { Event, EventVersion, Organization, RoleAssignment, Registration, PassType, EntitlementRule, Venue, FaqItem, AIConfig, MatchingPolicy, SessionType, KnowledgeSource, Track } = models;
+const { Event, EventVersion, Organization, RoleAssignment, Registration, PassType, EntitlementRule, Venue, FaqItem, AIConfig, MatchingPolicy, SessionType, KnowledgeSource, Interest, EventInterest } = models;
 
 /** Fields that identify the event; frozen once the event is no longer a draft (EV-04: "only the schedule and speakers can change"). */
 const LOCKED_WHEN_LIVE = ['slug', 'name', 'type', 'startsAt', 'endsAt', 'timezone', 'currency', 'defaultLanguage', 'fallbackLanguage'];
@@ -86,6 +87,40 @@ function serializeAdmin(event) {
   return { ...e, languages: languagesOf(e.name).length ? [...new Set([...languagesOf(e.name), ...languagesOf(e.description)])] : [] };
 }
 
+// ── Interests of an event (Explore filter, «يناسب اهتمامك») ──
+/** De-duplicated ids, all of them active catalogue entries — otherwise 422 UNKNOWN_INTEREST and nothing is saved. */
+async function checkedInterestIds(interestIds, transaction) {
+  const wanted = [...new Set(interestIds)];
+  const known = wanted.length ? await Interest.findAll({ where: { id: { [Op.in]: wanted }, active: true }, attributes: ['id'], raw: true, transaction }) : [];
+  if (known.length !== wanted.length) {
+    const ok = new Set(known.map((k) => k.id));
+    throw unprocessable('Some interests do not exist', 'UNKNOWN_INTEREST', { interestIds: wanted.filter((id) => !ok.has(id)) });
+  }
+  return wanted;
+}
+
+/** Replace the event's interest tags with exactly `interestIds` (inside the caller's transaction). */
+async function replaceInterests(eventId, interestIds, transaction) {
+  const wanted = await checkedInterestIds(interestIds, transaction);
+  await EventInterest.destroy({ where: { eventId }, transaction });
+  if (wanted.length) await EventInterest.bulkCreate(wanted.map((interestId) => ({ eventId, interestId })), { transaction });
+  return wanted;
+}
+
+/** Interest tags as the organizer console shows them: `[{ id, key, name { en, ar }, icon }]` in catalogue order. */
+async function adminInterests(eventId, transaction) {
+  const links = await EventInterest.findAll({ where: { eventId }, attributes: ['interestId'], raw: true, transaction });
+  if (!links.length) return [];
+  const rows = await Interest.findAll({ where: { id: { [Op.in]: links.map((l) => l.interestId) } }, order: [['sortOrder', 'ASC'], ['key', 'ASC']], transaction });
+  return rows.map((i) => ({ id: i.id, key: i.key, name: i.name, icon: i.icon }));
+}
+
+/** Admin payload of one event: the row plus its interest tags. */
+async function adminPayload(event) {
+  const interests = await adminInterests(event.id);
+  return { ...serializeAdmin(event), interests, interestIds: interests.map((i) => i.id) };
+}
+
 // ── Create / provision ──────────────────────────────────────
 /** Default reference data every new event starts with. Extend here when a business rule adds a mandatory default. */
 const DEFAULT_SESSION_TYPES = [
@@ -120,7 +155,7 @@ function nextMonth() {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
 }
 
-async function createEvent(req, input) {
+async function createEvent(req, { interestIds, ...input }) {
   const orgId = await resolveOrganization(req.user, input.organizationId);
   const org = await Organization.findByPk(orgId);
   const defaults = org.defaults || {};
@@ -149,7 +184,8 @@ async function createEvent(req, input) {
     );
     await EventVersion.create({ eventId: event.id, version: 1, state: 'draft', snapshot: snapshot(event), editedBy: req.user.id, note: 'Created' }, { transaction });
     await provision(event, transaction);
-    await audit.record(req, { action: 'event.created', eventId: event.id, organizationId: orgId, objectType: 'event', objectId: event.id, objectLabel: event.slug, after: snapshot(event), transaction });
+    const tagged = interestIds ? await replaceInterests(event.id, interestIds, transaction) : [];
+    await audit.record(req, { action: 'event.created', eventId: event.id, organizationId: orgId, objectType: 'event', objectId: event.id, objectLabel: event.slug, after: { ...snapshot(event), interestIds: tagged }, transaction });
     return event;
   });
 }
@@ -172,7 +208,7 @@ async function resolveOrganization(user, requested) {
 }
 
 // ── Update ──────────────────────────────────────────────────
-async function updateEvent(req, event, patch) {
+async function updateEvent(req, event, { interestIds, ...patch }) {
   if (isLive(event) || event.status === C.EVENT_STATUS.ARCHIVED) {
     const touched = LOCKED_WHEN_LIVE.filter((f) => patch[f] !== undefined && JSON.stringify(patch[f]) !== JSON.stringify(event[f]));
     if (event.status === C.EVENT_STATUS.ARCHIVED) throw conflict('Archived events are read-only', 'EVENT_ARCHIVED');
@@ -185,12 +221,19 @@ async function updateEvent(req, event, patch) {
 
   return sequelize.transaction(async (transaction) => {
     const before = snapshot(event);
+    const after = {};
+    if (interestIds !== undefined) {
+      // interest tags are not part of the locked identity: they can be changed while the event is live
+      before.interestIds = (await EventInterest.findAll({ where: { eventId: event.id }, attributes: ['interestId'], raw: true, transaction, lock: transaction.LOCK.UPDATE })).map((l) => l.interestId);
+      after.interestIds = await replaceInterests(event.id, interestIds, transaction);
+    }
     await event.update({ ...patch, version: event.version + 1, updatedBy: req.user.id }, { transaction });
     const state = isLive(event) ? 'published' : 'draft';
     await EventVersion.create({ eventId: event.id, version: event.version, state, snapshot: snapshot(event), editedBy: req.user.id, publishedBy: state === 'published' ? req.user.id : null }, { transaction });
     if (state === 'published') await event.update({ publishedVersion: event.version }, { transaction });
-    await audit.record(req, { action: 'event.updated', objectType: 'event', objectId: event.id, objectLabel: event.slug, before, after: snapshot(event), transaction });
-    if (state === 'published') transaction.afterCommit(() => bus.emit('event.updated', { event, changes: Object.keys(patch), actor: req.user }));
+    await audit.record(req, { action: 'event.updated', objectType: 'event', objectId: event.id, objectLabel: event.slug, before, after: { ...snapshot(event), ...after }, transaction });
+    // re-tagging alone is not a change attendees are told about
+    if (state === 'published' && (Object.keys(patch).length || interestIds === undefined)) transaction.afterCommit(() => bus.emit('event.updated', { event, changes: Object.keys(patch), actor: req.user }));
     return event;
   });
 }
@@ -269,93 +312,12 @@ async function listVersions(event) {
   return rows.map((r) => ({ version: r.version, state: r.state, note: r.note, editedBy: name[r.editedBy] || null, publishedBy: name[r.publishedBy] || null, createdAt: r.createdAt }));
 }
 
-// ── Public catalog (mobile Home / event details) ────────────
-function seatsLevel(left, capacity) {
-  if (capacity === null || capacity === undefined) return 'high';
-  if (left <= 0) return 'sold_out';
-  const ratio = left / capacity;
-  return ratio > 0.5 ? 'high' : ratio > 0.2 ? 'medium' : 'low';
-}
-
-async function enrichPublic(events, lang) {
-  const ids = events.map((e) => e.id);
-  const [regs, prices] = await Promise.all([
-    ids.length ? Registration.findAll({ attributes: ['eventId', [fn('COUNT', sqlCol('id')), 'n']], where: { eventId: ids, status: 'completed' }, group: ['eventId'], raw: true }) : [],
-    ids.length ? PassType.findAll({ attributes: ['eventId', [fn('MIN', sqlCol('price_minor')), 'min']], where: { eventId: ids, status: C.PASS_STATUS.ON_SALE, allocated: false, applicationRequired: false }, group: ['eventId'], raw: true }) : [],
-  ]);
-  const regBy = Object.fromEntries(regs.map((r) => [r.eventId, Number(r.n)]));
-  const priceBy = Object.fromEntries(prices.map((r) => [r.eventId, r.min === null ? null : Number(r.min)]));
-
-  return events.map((e) => {
-    const loc = (v) => pick(v, lang, e.defaultLanguage).text;
-    const taken = regBy[e.id] || 0;
-    const left = e.registrationCapacity === null ? null : Math.max(e.registrationCapacity - taken, 0);
-    return {
-      id: e.id,
-      slug: e.slug,
-      name: loc(e.name),
-      shortDescription: loc(e.shortDescription),
-      type: e.type,
-      status: e.status,
-      registrationOpen: e.status === C.EVENT_STATUS.OPEN,
-      startsAt: e.startsAt,
-      endsAt: e.endsAt,
-      timezone: e.timezone,
-      city: e.city,
-      country: e.country,
-      venue: e.venueSummary,
-      coverImageUrl: e.coverImageUrl,
-      logoUrl: e.logoUrl,
-      organizer: e.organization ? e.organization.name : undefined,
-      currency: e.currency,
-      fromPriceMinor: priceBy[e.id] ?? null,
-      seats: { left, capacity: e.registrationCapacity, level: seatsLevel(left, e.registrationCapacity) },
-      languages: languagesOf(e.name),
-    };
-  });
-}
-
-const PUBLIC_STATUSES = [C.EVENT_STATUS.PUBLISHED, C.EVENT_STATUS.OPEN, C.EVENT_STATUS.CLOSED];
-
-async function listPublic(query, { limit, offset }) {
-  const lang = query.lang || 'en';
-  const and = [{ hiddenByPlatform: false }, { status: { [Op.in]: PUBLIC_STATUSES } }];
-  if (query.city) and.push({ city: { [Op.iLike]: query.city } });
-  if (query.q) and.push({ [Op.or]: [sequelize.where(sequelize.cast(sequelize.col('Event.name'), 'text'), { [Op.iLike]: `%${query.q}%` }), { city: { [Op.iLike]: `%${query.q}%` } }, { venueSummary: { [Op.iLike]: `%${query.q}%` } }] });
-
-  let order = [['startsAt', 'ASC']];
-  const now = new Date();
-  if (query.section === 'this_month' || query.month) {
-    const [y, m] = query.month ? query.month.split('-').map(Number) : [now.getUTCFullYear(), now.getUTCMonth() + 1];
-    and.push({ startsAt: { [Op.lt]: new Date(Date.UTC(y, m, 1)) }, endsAt: { [Op.gte]: new Date(Date.UTC(y, m - 1, 1)) } });
-  } else {
-    and.push({ endsAt: { [Op.gte]: now } }); // upcoming & ongoing only
-  }
-  // "Recommended for you": most-registered upcoming events first (a personalised ranker can replace this later).
-  if (query.section === 'recommended') order = [[sequelize.literal('(SELECT COUNT(*) FROM registrations r WHERE r.event_id = "Event"."id" AND r.status = \'completed\')'), 'DESC'], ['startsAt', 'ASC']];
-
-  const { rows, count } = await Event.findAndCountAll({ where: { [Op.and]: and }, order, limit, offset, include: [{ model: Organization, as: 'organization', attributes: ['name'] }] });
-  return { count, rows: await enrichPublic(rows, lang) };
-}
-
-async function publicDetail(event, lang) {
-  const full = await Event.findByPk(event.id, { include: [{ model: Organization, as: 'organization', attributes: ['name', 'nameAr'] }] });
-  const [base] = await enrichPublic([full], lang);
-  const loc = (v) => pick(v, lang, full.defaultLanguage).text;
-  const goals = (full.goals && (full.goals[lang] && full.goals[lang].length ? full.goals[lang] : full.goals[full.defaultLanguage] || full.goals.en || full.goals.ar)) || [];
-  const tracks = await Track.findAll({ where: { eventId: full.id }, order: [['sortOrder', 'ASC']] });
-  const venues = await Venue.findAll({ where: { eventId: full.id, status: C.CONTENT_STATUS.PUBLISHED }, order: [['sortOrder', 'ASC']] });
-  return {
-    ...base,
-    description: loc(full.description),
-    goals,
-    organizer: lang === 'ar' && full.organization.nameAr ? full.organization.nameAr : full.organization.name,
-    legal: Object.fromEntries(Object.entries(full.legalNotices || {}).map(([k, v]) => [k, pick(v, lang, full.defaultLanguage).text])),
-    tracks: tracks.map((t) => ({ id: t.id, name: loc(t.name), color: t.color })),
-    venues: venues.map((v) => ({ id: v.id, name: loc(v.name), city: v.city, address: loc(v.address), mapUrl: v.mapUrl, latitude: v.latitude, longitude: v.longitude })),
-    brand: full.brand,
-  };
-}
+// ── Public catalogue (kept as thin wrappers; the code is in catalog.service.js) ──
+const catalog = () => require('./catalog.service');
+const seatsLevel = (left, capacity) => catalog().seatsLevel(left, capacity);
+const enrichPublic = (events, lang, user = null) => catalog().cards(events, { lang, user });
+const listPublic = (query, pg, user = null) => catalog().list(query, pg, user);
+const publicDetail = (event, lang, user = null) => catalog().detail(event, lang, user);
 
 module.exports = {
   LOCKED_WHEN_LIVE,
@@ -363,6 +325,9 @@ module.exports = {
   isLive,
   listForUser,
   serializeAdmin,
+  adminPayload,
+  adminInterests,
+  replaceInterests,
   createEvent,
   provision,
   updateEvent,

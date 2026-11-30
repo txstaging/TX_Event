@@ -23,6 +23,7 @@ const config = {
   port: int(env.PORT, 4000),
   appBaseUrl: env.APP_BASE_URL || `http://localhost:${int(env.PORT, 4000)}`,
   corsOrigins: list(env.CORS_ORIGINS, ['http://localhost:3000', 'http://localhost:5173']),
+  trustProxyHops: Math.max(0, int(env.TRUST_PROXY_HOPS, 0)),
   logLevel: env.LOG_LEVEL || (isTest ? 'silent' : 'info'),
 
   db: {

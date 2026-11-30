@@ -1,0 +1,13 @@
+node_modules
+.env
+.env.*
+.git
+storage
+logs
+coverage
+*.log
+docs
+tests
+README.md
+docker-compose.yml
+

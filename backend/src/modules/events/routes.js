@@ -10,9 +10,12 @@
  *    POST      /v1/admin/events/:eventId/status   { to }         (Draft → Published → Open → Closed → Archived)
  *    GET       /v1/admin/events/:eventId/versions                (PL-005)
  *    CRUD      /v1/admin/events/:eventId/{venues,zones,rooms,tracks}   (EV-001, AG-02)
- *  Public / mobile
- *    GET /v1/events                (explore, search, sections)   — MA-05
- *    GET /v1/events/:eventId       (details)                     — MA-07
+ *  Public / mobile (optional auth — everything works signed-out)
+ *    GET /v1/home                              Home in one call               — M-05, M-05b
+ *    GET /v1/events                            explore, search, filters       — M-08a, M-08d, M-15d
+ *    GET /v1/events/:eventId                   event page                     — M-07
+ *    GET /v1/events/:eventId/calendar.ics      «أضف إلى التقويم»
+ *    GET /v1/organizers/:orgId                 organizer profile              — M-08e
  */
 const express = require('express');
 const { z } = require('zod');
@@ -26,6 +29,10 @@ const { requestLanguage, pick } = require('../../shared/i18n');
 const { conflict } = require('../../shared/errors');
 const { models } = require('../../database');
 const service = require('./events.service');
+const catalog = require('./catalog.service');
+const homeService = require('./home.service');
+const organizers = require('./organizer.service');
+const { buildEventCalendar } = require('./ics');
 const v = require('./events.validation');
 
 const router = express.Router();
@@ -40,18 +47,19 @@ router.get('/admin/events', authenticate, validate({ query: v.listEvents }), asy
 
 router.post('/admin/events', authenticate, validate({ body: v.createEvent }), asyncHandler(async (req, res) => {
   const event = await service.createEvent(req, req.body);
-  created(res, service.serializeAdmin(event));
+  created(res, await service.adminPayload(event));
 }));
 
 router.get('/admin/events/:eventId', ...guard(P.EVENTS_READ), asyncHandler(async (req, res) => {
   const event = req.ctx.event;
-  const [readiness, venues, versions] = await Promise.all([
+  const [payload, readiness, venues, versions] = await Promise.all([
+    service.adminPayload(event),
     service.readiness(event),
     Venue.findAll({ where: { eventId: event.id }, include: [{ model: VenueZone, as: 'zones', attributes: ['id'] }, { model: Room, as: 'rooms', attributes: ['id'] }], order: [['sortOrder', 'ASC']] }),
     service.listVersions(event),
   ]);
   ok(res, {
-    ...service.serializeAdmin(event),
+    ...payload,
     permissions: [...req.ctx.permissions],
     roles: req.ctx.roles,
     readiness,
@@ -61,14 +69,14 @@ router.get('/admin/events/:eventId', ...guard(P.EVENTS_READ), asyncHandler(async
 }));
 
 router.patch('/admin/events/:eventId', ...guard(P.EVENTS_WRITE), validate({ body: v.updateEvent }), asyncHandler(async (req, res) => {
-  ok(res, service.serializeAdmin(await service.updateEvent(req, req.ctx.event, req.body)));
+  ok(res, await service.adminPayload(await service.updateEvent(req, req.ctx.event, req.body)));
 }));
 
 router.get('/admin/events/:eventId/readiness', ...guard(P.EVENTS_READ), asyncHandler(async (req, res) => ok(res, await service.readiness(req.ctx.event))));
 router.get('/admin/events/:eventId/versions', ...guard(P.EVENTS_READ), asyncHandler(async (req, res) => ok(res, await service.listVersions(req.ctx.event))));
 
 router.post('/admin/events/:eventId/status', ...guard(P.EVENTS_STATUS), validate({ body: v.changeStatus }), asyncHandler(async (req, res) => {
-  ok(res, service.serializeAdmin(await service.changeStatus(req, req.ctx.event, req.body.to, req.body.note)));
+  ok(res, await service.adminPayload(await service.changeStatus(req, req.ctx.event, req.body.to, req.body.note)));
 }));
 
 // ── Admin: venues, zones, rooms, tracks ─────────────────────
@@ -136,13 +144,40 @@ eventCrud(router, {
   },
 });
 
-// ── Public catalog ──────────────────────────────────────────
+// ── Public: Home, explore, event page, organizer profile ────
+/** `?lang=`, then Accept-Language, then the signed-in person's language. */
+const appLanguage = (req) => requestLanguage(req, (req.user && req.user.preferredLanguage) || 'en');
+
+router.get('/home', optionalAuth, validate({ query: v.langQuery }), asyncHandler(async (req, res) => ok(res, await homeService.home(req.user || null, appLanguage(req)))));
+
 router.get('/events', optionalAuth, validate({ query: v.publicList }), asyncHandler(async (req, res) => {
   const pg = parsePagination(req.query, { defaultSize: 20, maxSize: 50 });
-  const { rows, count } = await service.listPublic({ ...req.query, lang: req.query.lang || requestLanguage(req) }, pg);
+  const { rows, count } = await catalog.list({ ...req.query, lang: req.query.lang || requestLanguage(req) }, pg, req.user || null);
   paginated(res, rows, buildMeta(pg, count));
 }));
 
-router.get('/events/:eventId', optionalAuth, publicEvent, asyncHandler(async (req, res) => ok(res, await service.publicDetail(req.ctx.event, requestLanguage(req, req.ctx.event.defaultLanguage)))));
+router.get('/events/:eventId', optionalAuth, publicEvent, asyncHandler(async (req, res) => ok(res, await catalog.detail(req.ctx.event, requestLanguage(req, req.ctx.event.defaultLanguage), req.user || null))));
+
+router.get('/events/:eventId/calendar.ics', publicEvent, asyncHandler(async (req, res) => {
+  const event = req.ctx.event;
+  const lang = requestLanguage(req, event.defaultLanguage);
+  const text = (value) => pick(value, lang, event.defaultLanguage).text;
+  const venue = await Venue.findOne({ where: { eventId: event.id, status: 'published' }, order: [['sortOrder', 'ASC'], ['createdAt', 'ASC']] });
+  const location = venue ? [text(venue.name), text(venue.address), venue.city].filter(Boolean).join(', ') : [event.venueSummary, event.city].filter(Boolean).join(', ');
+  const body = buildEventCalendar({
+    uid: `event-${event.id}@tx-events`,
+    startsAt: event.startsAt,
+    endsAt: event.endsAt,
+    updatedAt: event.updatedAt,
+    summary: text(event.name),
+    description: text(event.shortDescription) || text(event.description),
+    location,
+    url: catalog.shareUrl(event),
+  });
+  res.set({ 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `attachment; filename="${event.slug}.ics"`, 'Cache-Control': 'public, max-age=300' });
+  res.send(body);
+}));
+
+router.get('/organizers/:orgId', optionalAuth, validate({ query: v.langQuery }), asyncHandler(async (req, res) => ok(res, await organizers.profile(req.params.orgId, { lang: appLanguage(req), user: req.user || null }))));
 
 module.exports = router;

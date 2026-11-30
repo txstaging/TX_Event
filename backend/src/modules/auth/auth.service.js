@@ -300,6 +300,12 @@ async function onboardingState(user) {
 /** The session payload shared by every attendee sign-in (OTP and social). */
 async function attendeeSession(user, { isNewUser, req, deviceLabel }) {
   await user.update({ lastLoginAt: new Date() });
+  // Tickets e-mailed to this address before the account existed are linked now, so Home and the event space have them.
+  try {
+    await require('../commerce/ticket.service').claimForUser(user);
+  } catch (err) {
+    logger.error({ err, userId: user.id }, 'sign-in: linking tickets sent to this e-mail failed');
+  }
   const pair = await issueSession(user, { audience: 'attendee', req, deviceLabel });
   return { ...(await sessionResponse(user, pair)), isNewUser, onboarding: await onboardingState(user) };
 }

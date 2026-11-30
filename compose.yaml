@@ -1,0 +1,113 @@
+name: tx-events
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend-environment: &backend-environment
+  NODE_ENV: production
+  PORT: "4000"
+  APP_BASE_URL: ${APP_BASE_URL:?Set APP_BASE_URL in the root .env file}
+  CORS_ORIGINS: ${CORS_ORIGINS:?Set the frontend URL in CORS_ORIGINS in the root .env file}
+  TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DATABASE_URL: ""
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: ${POSTGRES_DB:-tx_events}
+  DB_USER: ${POSTGRES_USER:-tx_events}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
+  DB_SSL: "false"
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in the root .env file}
+  PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?Set PAYMENT_WEBHOOK_SECRET in the root .env file}
+  SCAN_BUNDLE_SECRET: ${SCAN_BUNDLE_SECRET:?Set SCAN_BUNDLE_SECRET in the root .env file}
+  EXPOSE_DEV_SECRETS: "false"
+  PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-mock}
+  MAIL_TRANSPORT: ${MAIL_TRANSPORT:-log}
+  MAIL_FROM: ${MAIL_FROM:-TX EVENTS <no-reply@events.example.com>}
+  SUPPORT_EMAIL: ${SUPPORT_EMAIL:-support@events.example.com}
+  GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
+  APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
+  AI_PROVIDER: ${AI_PROVIDER:-none}
+  AI_BASE_URL: ${AI_BASE_URL:-}
+  AI_API_KEY: ${AI_API_KEY:-}
+  AI_MODEL: ${AI_MODEL:-}
+  AI_STORE_TRANSCRIPTS: ${AI_STORE_TRANSCRIPTS:-false}
+  ENABLE_SCHEDULER: ${ENABLE_SCHEDULER:-true}
+  UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-5}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tx_events}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
+      POSTGRES_DB: ${POSTGRES_DB:-tx_events}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    logging: *logging
+
+  migrate:
+    build:
+      context: ./backend
+      target: migrations
+    environment: *backend-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    init: true
+    logging: *logging
+
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    environment: *backend-environment
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - backend-storage:/app/storage
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${BACKEND_PORT:-4000}:4000"
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    logging: *logging
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:4000
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      NEXT_TELEMETRY_DISABLED: "1"
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${FRONTEND_PORT:-3000}:3000"
+    restart: unless-stopped
+    init: true
+    logging: *logging
+
+volumes:
+  postgres-data:
+  backend-storage:
+

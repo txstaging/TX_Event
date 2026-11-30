@@ -26,11 +26,20 @@ const { P, permissionMatrix } = require('../../shared/permissions');
 const { notFound, forbidden } = require('../../shared/errors');
 const { ROLE, USER_STATUS, ORG_STATUS, EVENT_STATUS, values } = require('../../shared/constants');
 const { models } = require('../../database');
+const { i18nStringOptional } = require('../../shared/i18n');
 const service = require('./identity.service');
 
 const router = express.Router();
 
 const uuid = z.string().uuid();
+
+/** Public organizer profile shown in the mobile app (M-08e). `verified` is not here: only the platform admin sets it. */
+const organizerProfile = {
+  about: i18nStringOptional(1000),
+  logoUrl: z.string().trim().url().max(500).regex(/^https?:\/\//i, 'Must be an http(s) URL').nullable(),
+  city: z.string().trim().max(100).nullable(),
+  foundedYear: z.number().int().min(1800).max(new Date().getUTCFullYear()).nullable(),
+};
 const emailSchema = z.string().trim().toLowerCase().email().max(255);
 
 // ── Platform admin ──────────────────────────────────────────
@@ -54,7 +63,8 @@ router.post('/platform/organizations', ...platform, validate({
 
 router.patch('/platform/organizations/:orgId', ...platform, validate({
   params: z.object({ orgId: uuid }),
-  body: z.object({ name: z.string().trim().min(2).max(160), nameAr: z.string().trim().max(160).nullable(), status: z.enum(values(ORG_STATUS)) }).partial(),
+  // `verified` = «جهة منظّمة موثّقة» (M-08e): this route is the only place it can be set
+  body: z.object({ name: z.string().trim().min(2).max(160), nameAr: z.string().trim().max(160).nullable(), status: z.enum(values(ORG_STATUS)), verified: z.boolean(), ...organizerProfile }).partial(),
 }), asyncHandler(async (req, res) => {
   const org = await models.Organization.findByPk(req.params.orgId);
   if (!org) throw notFound('Organization');
@@ -103,6 +113,7 @@ router.patch('/organizations/:orgId', authenticate, orgOwner, validate({
   body: z.object({
     name: z.string().trim().min(2).max(160),
     nameAr: z.string().trim().max(160).nullable(),
+    ...organizerProfile,
     // ST-01 "Defaults for new events" + brand assets
     defaults: z.object({
       language: z.enum(['en', 'ar']), fallbackLanguage: z.enum(['en', 'ar']), timezone: z.string().max(60), currency: z.string().length(3),
