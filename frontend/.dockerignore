@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+.env
+.env.*
+.git
+coverage
+*.log
+docs
+scripts
+README.md
+Dockerfile

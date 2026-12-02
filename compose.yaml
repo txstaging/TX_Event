@@ -1,0 +1,75 @@
+# TX EVENTS — full stack: PostgreSQL + API (backend) + admin console (frontend).
+#
+#   cp .env.example .env      # then fill in the secrets (see the comments in it)
+#   docker compose up -d --build
+#
+# Every setting comes from the .env file next to this one.
+# The database port is NOT published, so it never clashes with a PostgreSQL already on the host.
+name: tx-events
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tx_events
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: tx_events
+      POSTGRES_INITDB_ARGS: --encoding=UTF8
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tx_events -d tx_events"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    logging: *logging
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: development
+      PORT: "4000"
+      DATABASE_URL: postgres://tx_events:${POSTGRES_PASSWORD}@db:5432/tx_events
+      DB_SSL: "false"
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}
+      SCAN_BUNDLE_SECRET: ${SCAN_BUNDLE_SECRET:?Set SCAN_BUNDLE_SECRET in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    # Published so the Flutter apps (and Postman) can reach the API directly.
+    ports:
+      - "${API_PORT:-4000}:4000"
+    volumes:
+      - storage:/app/storage
+    init: true
+    stop_grace_period: 20s
+    logging: *logging
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Next.js bakes the /v1 and /uploads forwarding in at build time; "api" is the service above.
+        BACKEND_URL: http://api:4000
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    init: true
+    logging: *logging
+
+volumes:
+  pgdata:
+  storage:

@@ -1,4 +1,4 @@
-# TX EVENTS API — image for the shared development server (see DEPLOY_DOCKER.md).
+# TX EVENTS API — built and started by ../compose.yaml (database + API + admin console).
 # Runs with NODE_ENV=development so the frontend/Flutter teams get OTP codes in responses,
 # the mock payment simulator and the demo seed. Dev dependencies (pino-pretty, sequelize-cli)
 # are therefore installed on purpose.
