@@ -99,7 +99,9 @@ async function upcoming(user, lang, now = new Date()) {
     };
   }
 
+  const pendingCards = new Map((await catalog.cards(orders.map((o) => o.event), { lang, user })).map((c) => [c.id, c]));
   const pendingPayments = orders.map((o) => ({
+    event: pendingCards.get(o.eventId) || null,
     orderId: o.id,
     number: `TX-${o.orderNumber}`,
     eventId: o.eventId,

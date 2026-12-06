@@ -606,7 +606,7 @@ test('M-14d: notification switches default to on; payment reminders are locked o
   const get = await api().get('/v1/me/notification-preferences').set(sara.auth);
   assert.equal(get.status, 200);
   assert.deepEqual(get.body.data.preferences.map((p) => p.key), ['event_reminders', 'payment_reminders', 'organizer_changes', 'community_replies', 'group_messages', 'weekly_news', 'recommended_events']);
-  assert.ok(get.body.data.preferences.every((p) => p.enabled === true));
+  assert.ok(get.body.data.preferences.every((p) => p.enabled === (p.key !== 'weekly_news'))); // «أهم الأخبار أسبوعيًا» starts off
   assert.deepEqual(get.body.data.preferences.filter((p) => p.locked).map((p) => p.key), ['payment_reminders']);
 
   const put = await api().put('/v1/me/notification-preferences').set(sara.auth).send({ preferences: [{ key: 'weekly_news', enabled: false }, { key: 'group_messages', enabled: false }, { key: 'payment_reminders', enabled: true }] });

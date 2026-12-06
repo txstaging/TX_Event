@@ -192,7 +192,7 @@ test('M-13a/b: platform news workflow → feed with featured, category filter, r
   assert.equal(f.readMinutes, 4);
   assert.equal(f.author, 'فريق تحرير TX');
   assert.ok(f.publishedAt);
-  assert.deepEqual(f.relatedEvent, { id: gulfInvestors.id, name: 'ملتقى المستثمرين الخليجي' });
+  assert.deepEqual(f.relatedEvent, { id: gulfInvestors.id, name: 'ملتقى المستثمرين الخليجي', coverImageUrl: null });
   assert.equal(f.body, undefined);
   assert.deepEqual(res.body.data.map((n) => n.id), [news.guide.id, news.gala.id, news.riyadh.id]);
   // the related event of `gala` is a draft: readers never see it
@@ -303,7 +303,7 @@ test('M-13c: the assistant returns only real, publicly visible events and honour
   assert.deepEqual(d.events.map((e) => e.id), [riyadhAI.id, gulfInvestors.id]);
   assert.deepEqual(d.events[0], {
     id: riyadhAI.id, name: 'أسبوع الرياض للذكاء الاصطناعي', startsAt: riyadhAI.startsAt.toISOString(), endsAt: riyadhAI.endsAt.toISOString(),
-    timezone: 'Asia/Riyadh', city: 'Riyadh', venueSummary: 'واجهة الرياض', goal: 'تعريف الشركات بأدوات الذكاء الاصطناعي',
+    timezone: 'Asia/Riyadh', city: 'Riyadh', venueSummary: 'واجهة الرياض', coverImageUrl: null, goal: 'تعريف الشركات بأدوات الذكاء الاصطناعي',
   });
   assert.equal(d.events[1].goal, 'ربط المؤسسين بالمستثمرين');
   assert.match(d.answer, /وجدت فعاليتين/);
@@ -576,7 +576,7 @@ test('M-16a: bus events become typed inbox items with a category and an action (
   assert.equal(res.body.unreadCount, 5);
 
   const pay = byType.payment_due;
-  assert.equal(pay.category, 'bookings');
+  assert.equal(pay.category, 'events'); // M-16a has four chips: booking notices are filed under «الفعاليات»
   assert.equal(pay.title, 'أكمل الدفع لحجز «أسبوع الرياض للذكاء الاصطناعي»');
   assert.equal(pay.body, 'يُلغى الحجز تلقائيًا إذا لم يكتمل الدفع قبل الفعالية بـ 48 ساعة.');
   assert.deepEqual(pay.action, { type: 'pay_order', targetId: order.id });
@@ -585,7 +585,7 @@ test('M-16a: bus events become typed inbox items with a category and an action (
   assert.equal(pay.read, false);
   assert.ok(pay.createdAt && pay.id);
 
-  assert.equal(byType.order_cancelled.category, 'bookings');
+  assert.equal(byType.order_cancelled.category, 'events');
   assert.deepEqual(byType.order_cancelled.action, { type: 'open_order', targetId: order.id });
   assert.match(byType.order_cancelled.title, /أُلغي حجزك/);
 
@@ -645,11 +645,10 @@ test('M-16a: organizer broadcasts keep working as announcements; category chips,
   // chips
   const cats = await h.api().get('/v1/me/notifications/categories').set(sara.auth);
   assert.equal(cats.status, 200);
-  assert.deepEqual(cats.body.data.map((c) => [c.key, c.unreadCount]), [['all', 6], ['bookings', 2], ['events', 2], ['community', 1], ['volunteering', 1]]);
-  assert.equal(cats.body.data[1].name, 'الحجوزات');
-  const bookings = await inbox('?category=bookings');
-  assert.deepEqual(bookings.body.data.map((n) => n.type).sort(), ['order_cancelled', 'payment_due']);
-  assert.equal(bookings.body.unreadCount, 2);
+  assert.deepEqual(cats.body.data.map((c) => [c.key, c.unreadCount]), [['all', 6], ['events', 4], ['community', 1], ['volunteering', 1]]);
+  const bookings = await inbox('?category=events');
+  assert.ok(['order_cancelled', 'payment_due'].every((type) => bookings.body.data.some((n) => n.type === type)));
+  assert.equal(bookings.body.unreadCount, 4);
   assert.equal((await inbox('?category=nonsense')).status, 422);
   assert.equal((await inbox('?pageSize=2&page=2')).body.data.length, 2);
 

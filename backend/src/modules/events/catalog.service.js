@@ -29,7 +29,9 @@ const DAY_MS = 86_400_000;
 
 const quoted = (values) => values.map((v) => `'${v}'`).join(', ');
 /** Correlated sub-queries on the main `"Event"` alias (constants only — never user input). */
-const PRICE_SQL = `(SELECT MIN(p.price_minor) FROM pass_types p WHERE p.event_id = "Event"."id" AND p.status IN (${quoted(PRICED_PASS_STATUSES)}) AND p.allocated = false AND p.application_required = false)`;
+const PUBLIC_PASS_SQL = (statuses) => `(SELECT MIN(p.price_minor) FROM pass_types p WHERE p.event_id = "Event"."id" AND p.status IN (${quoted(statuses)}) AND p.allocated = false AND p.application_required = false)`;
+/** Cheapest pass on sale; falls back to the sold-out ones only when nothing is on sale (same rule as `passFigures`). */
+const PRICE_SQL = `COALESCE(${PUBLIC_PASS_SQL([C.PASS_STATUS.ON_SALE])}, ${PUBLIC_PASS_SQL([C.PASS_STATUS.SOLD_OUT])})`;
 const SOLD_SQL = `(SELECT COUNT(*) FROM tickets t WHERE t.event_id = "Event"."id" AND t.status IN (${quoted(ACCESS_TICKET_STATUSES)}))`;
 const REGISTERED_SQL = '(SELECT COUNT(*) FROM registrations r WHERE r.event_id = "Event"."id" AND r.status = \'completed\')';
 
@@ -103,7 +105,8 @@ function passFigures(event, passes, taken) {
   const open = passes.filter((p) => !p.allocated && !p.applicationRequired);
   const priced = open.filter((p) => PRICED_PASS_STATUSES.includes(p.status));
   const onSale = priced.filter((p) => p.status === C.PASS_STATUS.ON_SALE);
-  const cheapest = priced.reduce((best, p) => (best === null || p.priceMinor < best.priceMinor ? p : best), null);
+  // «يبدأ من»: the cheapest pass that can still be bought; a sold-out pass only sets the price when nothing is on sale
+  const cheapest = (onSale.length ? onSale : priced).reduce((best, p) => (best === null || p.priceMinor < best.priceMinor ? p : best), null);
 
   let passLeft = null;
   if (onSale.length) passLeft = onSale.some((p) => p.quota === null) ? null : onSale.reduce((n, p) => n + Math.max(p.quota - p.soldCount - p.reservedCount, 0), 0);
@@ -185,6 +188,10 @@ function toCard(event, figures, { lang, user }) {
     fromPriceMinor: pass.priceMinor,
     isFree: pass.priceMinor === 0,
     seatsRemaining: pass.remaining,
+    /** Total seats behind `seatsRemaining` (pass quota / registration capacity) — «متبقٍ 340 من 800 مقعد». */
+    seatsCapacity: pass.capacity,
+    /** «788 حجزًا» on the trending card. */
+    bookedCount: Math.max(registered, booked),
     soldOut: pass.soldOut,
     /** Registration-based figures of the organizer console, kept for existing clients. */
     seats: { left, capacity: event.registrationCapacity, level: seatsLevel(left, event.registrationCapacity) },

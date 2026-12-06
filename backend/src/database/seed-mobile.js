@@ -155,7 +155,7 @@ async function seedMobile() {
         status: 'open', shiftStartsAt: shiftStart, shiftEndsAt: new Date(shiftStart.getTime() + 8 * 3_600_000), applicationDeadline: new Date(event.startsAt.getTime() - 10 * 86_400_000),
         venueName: { en: 'Cairo International Convention Center', ar: 'مركز القاهرة الدولي للمؤتمرات' }, city: 'Cairo',
         perks: [{ en: 'Volunteering certificate', ar: 'شهادة تطوع' }, { en: 'Free entry to the event', ar: 'دخول مجاني للفعالية' }, { en: 'Meal', ar: 'وجبة' }],
-        respondWithinDays: 3, gate: 'B', reportAt: new Date(shiftStart.getTime() - 1_800_000), openedAt: new Date(), createdBy: owner ? owner.id : null,
+        respondWithinDays: 3, gate: { en: 'B · Volunteers', ar: 'B · المتطوعون' }, reportAt: new Date(shiftStart.getTime() - 1_800_000), openedAt: new Date(), createdBy: owner ? owner.id : null,
       }, t);
       const roles = [['Reception & registration', 'الاستقبال والتسجيل', 20], ['Hall organization', 'تنظيم القاعات', 24], ['Photography', 'التصوير', 6], ['Technical support', 'الدعم الفني', 10]];
       for (const [i, [en, ar, capacity]] of roles.entries()) await M.VolunteerRole.create({ eventId: event.id, opportunityId: opp.id, name: { en, ar }, capacity, sortOrder: i }, t);

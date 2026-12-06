@@ -56,7 +56,7 @@ function serialize(item, lang, { categories, events, detail = false }) {
     author: item.authorLabel || DEFAULT_AUTHOR[lang] || DEFAULT_AUTHOR.ar,
     imageUrl: item.imageUrl,
     corrected: item.status === C.NEWS_STATUS.CORRECTED,
-    relatedEvent: event ? { id: event.id, name: pick(event.name, lang, event.defaultLanguage).text } : null,
+    relatedEvent: event ? { id: event.id, name: pick(event.name, lang, event.defaultLanguage).text, coverImageUrl: event.coverImageUrl || null } : null,
   };
   if (detail) {
     out.body = blocksOf(body);

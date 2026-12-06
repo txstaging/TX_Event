@@ -96,6 +96,7 @@ async function overview(event, user, lang) {
       name: pick(event.name, lang, event.defaultLanguage).text,
       venueName: venues.length ? pick(venues[0].name, lang, event.defaultLanguage).text : event.venueSummary || null,
       city: event.city,
+      coverImageUrl: event.coverImageUrl || null,
       startsAt: event.startsAt,
       endsAt: event.endsAt,
       timezone: event.timezone,
@@ -103,6 +104,8 @@ async function overview(event, user, lang) {
     myTicket: ticket,
     isVolunteer: volunteer,
     day: dayInfo(event, now),
+    /** Day chips of the agenda («الخميس 12 · الجمعة 13»): 1-based `index` and the local calendar `date` of each event day. */
+    days: eventDays(event).map((date, i) => ({ index: i + 1, date })),
     now: card(timeline.now),
     nextInMyAgenda: card(timeline.next),
     tiles: { speakers: speakerCount, myAgendaSessions, sessions: sessionCount, groupUnread: group.groupUnread, attendees: attendeeCount, rooms },

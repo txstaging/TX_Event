@@ -10,12 +10,17 @@
  *   c   who calls it: web | mobile | scanner | both | server           (from the path, see `clientOf`)
  *   sc  the mobile screens that use it, e.g. ["M-09c"]                  (parsed from docs/MOBILE_APP.md)
  *   n   1 when the endpoint did not exist before the mobile v3 design   (not in scripts/api-baseline-v2.json)
+ *   w   the web-console pages that call it, e.g. [{ r: '/orders/:orderId', pg: 'OrderDetailPage', f: 'commerceApi.order' }]
+ *       — traced from frontend/src by scripts/frontend-usage.js; `w: []` on a web endpoint = not wired in the console yet
+ *   y   WHY it exists / when it is called, in Arabic                       (hand-written: scripts/api-why/<module>.js)
+ * plus, per section, what that part of the system does and its flow      (same files, `section`)
  *
  * The page itself is scripts/templates/api-map.template.html — edit the look there, never in docs/api-map.html.
  */
 const fs = require('fs');
 const path = require('path');
 const docs = require('./generate-api-docs');
+const { webUsage, FRONT } = require('./frontend-usage');
 
 const { collect, authFacts, flatten, autoSummary, moduleInfo, curated, moduleRouters } = docs;
 const root = path.join(__dirname, '..');
@@ -83,8 +88,97 @@ function screensByEndpoint() {
   return map;
 }
 
+/** Screen id → its name in docs/MOBILE_APP.md ("M-07" → "Event details", "M-02c" → "Code"). */
+function screenNames() {
+  const file = path.join(root, 'docs', 'MOBILE_APP.md');
+  const names = {};
+  if (!fs.existsSync(file)) return names;
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    if (!line.startsWith('|')) continue;
+    for (const piece of (line.split('|')[1] || '').split(',')) {
+      const name = piece.replace(/\b(M-\d+[a-z]?(?:\/[a-z])*|SP-\d|OBW-\d)\b/g, '').replace(/^[\s,·—-]+|[\s,·—-]+$/g, '').trim();
+      if (name) screenIds(piece).forEach((id) => { names[id] ||= name; });
+    }
+  }
+  return names;
+}
+
+// ── screenshots ─────────────────────────────────────────────────────────────────────────
+/**
+ * Console page → its screenshot in docs/screens (taken per demo user; _<user>.json says where each capture landed).
+ * The owner (sara) can open every event page; the platform admin (karim) the /platform pages; anon the sign-in pages.
+ * A capture counts only when the user really landed on that page (not redirected for lack of permission).
+ * Returns { '/orders/:orderId': { img: 'screens/orders-orderId--sara.webp', w, h, who } }.
+ */
+const SHOT_USERS = ['sara', 'karim', 'anon', 'omar', 'lina', 'nadia', 'gate'];
+function webScreens() {
+  const dir = path.join(root, 'docs', 'screens');
+  const out = {};
+  for (const who of SHOT_USERS) {
+    const file = path.join(dir, `_${who}.json`);
+    if (!fs.existsSync(file)) continue;
+    for (const [page, shot] of Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')))) {
+      if (!page.startsWith('/') || !shot.img || !fs.existsSync(path.join(dir, shot.img))) continue;
+      const route = page.replace(/\[(\w+)\]/g, ':$1');
+      const landedOk = new RegExp(`^${page.replace(/\[\w+\]/g, '[^/]+')}/?$`).test(shot.landed || page);
+      if (!out[route] && landedOk) out[route] = { img: `screens/${shot.img}`, w: shot.w, h: shot.h, who };
+    }
+  }
+  return out;
+}
+
+/** Mobile screen id → its exported Figma frame: docs/screens/mobile/<id>.webp|png (e.g. M-09c.png). */
+function mobileScreens() {
+  const dir = path.join(root, 'docs', 'screens', 'mobile');
+  const out = {};
+  if (!fs.existsSync(dir)) return out;
+  for (const f of fs.readdirSync(dir).sort()) {
+    const m = f.match(/^((?:M|SP|OBW)-\d+[a-z]?)\.(webp|png|jpe?g)$/i);
+    if (m) out[m[1]] ||= `screens/mobile/${f}`;
+  }
+  return out;
+}
+
+// ── why: hand-written Arabic explanations (scripts/api-why/<module>.js) ───────────────────
+/**
+ * Each file exports { section: { about, who, flow[] }, routes: { 'METHOD /v1/path': 'why …' } }.
+ * Endpoints without an entry are listed by `npm run docs` so they do not stay unexplained.
+ */
+function whyTexts() {
+  const dir = path.join(__dirname, 'api-why');
+  const out = { sections: {}, routes: {} };
+  if (!fs.existsSync(dir)) return out;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.js')).sort()) {
+    const mod = require(path.join(dir, f));
+    const name = path.basename(f, '.js');
+    if (mod.section) out.sections[name] = mod.section;
+    Object.assign(out.routes, mod.routes || {});
+  }
+  return out;
+}
+
+/** Frontend key ("GET /admin/events/:/x") → backend shape. Unknown trailing segments ("/refunds/:/:" — the action
+ *  is a variable) match the literal segments of real routes, so approve/reject are both credited. */
+function webIndex(backendShapes) {
+  const index = new Map();
+  const unknown = [];
+  for (const [key, uses] of webUsage()) {
+    const [method, p] = key.split(' ');
+    const want = shape(`/v1${p}`).split('/');
+    const direct = `${method} ${want.join('/')}`;
+    const targets = backendShapes.has(direct) ? [direct] : [...backendShapes].filter((b) => {
+      const [bm, bp] = b.split(' ');
+      const have = bp.split('/');
+      return bm === method && have.length === want.length && want.every((x, i) => x === have[i] || (x === ':' && have[i] !== ':'));
+    });
+    if (!targets.length) unknown.push(key);
+    for (const t of targets) index.set(t, [...(index.get(t) || []), ...uses]);
+  }
+  return { index, unknown };
+}
+
 // ── build ───────────────────────────────────────────────────────────────────────────────
-const plain = (s) => String(s || '').replace(/\\\|/g, '|').replace(/`/g, '');
+const plain = (s) => String(s || '').replace(/\\\|/g, '|').replace(/`/g, '').replace(/\*\*/g, '');
 const rows = (list) => list.map((r) => [r.name, plain(r.type), r.required ? 1 : 0, plain(r.notes.join('; '))]);
 const idLike = (n) => /id$/i.test(n);
 const natural = (a, b) => a.localeCompare(b, 'en', { numeric: true });
@@ -98,12 +192,20 @@ function build() {
   const sections = {};
 
   const routers = moduleRouters().map(({ name, router }) => ({ name, routes: collect(router) })).filter((m) => m.routes.length);
+  const why = whyTexts();
+  const sectionInfo = {};
+  const unexplained = [];
+  const frontendFound = fs.existsSync(FRONT);
+  const { index: web, unknown: unknownWeb } = frontendFound
+    ? webIndex(new Set(routers.flatMap((m) => m.routes.map((r) => `${r.method} ${shape(`/v1${r.path}`)}`))))
+    : { index: new Map(), unknown: [] };
   const order = [...Object.keys(AR).filter((n) => routers.some((m) => m.name === n)), ...routers.map((m) => m.name).filter((n) => !AR[n])];
 
   for (const name of order) {
     const mod = routers.find((m) => m.name === name);
     const title = (moduleInfo[name] || [name])[0];
     sections[title] = AR[name] || title;
+    if (why.sections[name]) sectionInfo[title] = why.sections[name];
     mod.routes.sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
     for (const r of mod.routes) {
       const p = `/v1${r.path}`;
@@ -136,28 +238,55 @@ function build() {
       if (f.idem) entry.h = `Idempotency-Key (${f.idem === 'required' ? 'required' : 'optional'})`;
       else if (/HMAC/i.test(auth)) entry.h = 'X-Signature + X-Timestamp (HMAC-SHA256)';
       if (sc) entry.sc = [...sc].sort(natural);
+      const uses = web.get(`${r.method} ${shape(p)}`);
+      if (uses) entry.w = uses.map((u) => ({ r: u.route, pg: u.page || '', f: u.fn }));
+      else if (frontendFound && (entry.c === 'web' || entry.c === 'both')) entry.w = [];
+      if (why.routes[key]) entry.y = why.routes[key];
+      else unexplained.push(key);
       if (baseline.size && !baseline.has(key)) entry.n = 1;
       data.push(entry);
     }
   }
 
   const missing = [...screens.keys()].filter((k) => !usedScreens.has(k));
-  return { data, sections, missing };
+  return { data, sections, sectionInfo, screenNames: screenNames(), webShots: webScreens(), mobileShots: mobileScreens(), missing, unknownWeb, unexplained, frontendFound };
 }
 
 if (require.main === module) {
-  const { data, sections, missing } = build();
+  const { data, sections, sectionInfo, screenNames: names, webShots, mobileShots, missing, unknownWeb, unexplained, frontendFound } = build();
   const template = fs.readFileSync(path.join(__dirname, 'templates', 'api-map.template.html'), 'utf8');
   const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
   const html = template
     .replace('/*__DATA__*/[]', () => json(data))
     .replace('/*__SECTIONS__*/{}', () => json(sections))
+    .replace('/*__SECTION_INFO__*/{}', () => json(sectionInfo))
+    .replace('/*__SCREEN_NAMES__*/{}', () => json(names))
+    .replace('/*__WEB_SHOTS__*/{}', () => json(webShots))
+    .replace('/*__MOBILE_SHOTS__*/{}', () => json(mobileShots))
     .replace('__TOTAL__', String(data.length))
     .replace('__NEW__', String(data.filter((e) => e.n).length))
     .replace('__DATE__', process.env.DOCS_DATE || new Date().toISOString().slice(0, 10));
   const target = path.join(root, 'docs', 'api-map.html');
   fs.writeFileSync(target, html, 'utf8');
   console.log(`Wrote ${path.relative(process.cwd(), target)} — ${data.length} endpoints (${data.filter((e) => e.n).length} new since v2, ${data.filter((e) => e.sc).length} linked to mobile screens)`);
+  const webEps = data.filter((e) => e.w);
+  const pages = new Set(data.flatMap((e) => (e.w || []).map((u) => u.r)).filter((r) => r !== '*'));
+  const noShot = [...pages].filter((r) => !webShots[r]);
+  const screensUsed = new Set(data.flatMap((e) => e.sc || []));
+  console.log(`  screenshots: ${pages.size - noShot.length} of ${pages.size} console pages${noShot.length ? ` (missing: ${noShot.join(', ')})` : ''}; ${[...screensUsed].filter((id) => mobileShots[id]).length} of ${screensUsed.size} mobile screens (docs/screens/mobile)`);
+  console.log(`  web console: ${webEps.filter((e) => e.w.length).length} of ${webEps.length} web endpoints are called by a page (frontend/src)`);
+  if (!frontendFound) console.warn('! ../frontend/src not found — "used on page" is left out of the map. Run npm run docs from the full repository.');
+  if (unknownWeb.length) {
+    console.warn(`
+! The web console calls ${unknownWeb.length} endpoint(s) that do not exist in the backend:`);
+    unknownWeb.sort().forEach((k) => console.warn(`    ${k}`));
+  }
+  if (unexplained.length) {
+    console.warn(`
+! ${unexplained.length} endpoint(s) have no Arabic "why" yet — add them to scripts/api-why/<module>.js:`);
+    unexplained.slice(0, 20).forEach((k) => console.warn(`    ${k}`));
+    if (unexplained.length > 20) console.warn(`    … and ${unexplained.length - 20} more`);
+  }
   if (missing.length) {
     console.warn(`\n! docs/MOBILE_APP.md mentions ${missing.length} endpoint(s) that do not exist in the code:`);
     missing.sort().forEach((k) => console.warn(`    ${k.replace(/:/g, ':x')}`));
@@ -166,4 +295,4 @@ if (require.main === module) {
   process.exit(0);
 }
 
-module.exports = { build, screensByEndpoint, clientOf };
+module.exports = { build, screensByEndpoint, screenNames, clientOf };

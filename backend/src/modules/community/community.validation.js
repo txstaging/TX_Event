@@ -21,7 +21,7 @@ const list = z.object({
 
 const suggested = z.object({ limit: z.coerce.number().int().min(1).max(20).default(5), lang });
 
-const posts = z.object({ type: z.enum(values(C.COMMUNITY_POST_TYPE)).optional(), ...paging });
+const posts = z.object({ type: z.enum(values(C.COMMUNITY_POST_TYPE)).optional(), sort: z.enum(['latest', 'top']).default('latest'), ...paging });
 const comments = z.object({ ...paging });
 
 const createPost = z.object({

@@ -71,6 +71,7 @@ function serializeCard(opportunity, { roles, lang, myApplication = null }) {
     id: opportunity.id,
     eventId: event.id,
     eventName: pick(event.name, lang, fb).text,
+    coverImageUrl: event.coverImageUrl || null,
     title: pick(opportunity.title, lang, fb).text,
     description: pick(opportunity.description, lang, fb).text,
     status: opportunity.status,

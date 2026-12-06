@@ -16,7 +16,7 @@
  * To change a rule, edit the entry here; to add a topic, add an entry (and a chip label if it should be suggested).
  */
 const ACTION_LABELS = {
-  open_my_tickets: { ar: 'افتح تذاكري', en: 'Open my tickets' },
+  open_my_tickets: { ar: 'افتح فعالياتي', en: 'Open my tickets' },
   open_order: { ar: 'افتح تفاصيل الحجز', en: 'Open order details' },
   open_privacy_settings: { ar: 'افتح إعدادات الخصوصية', en: 'Open privacy settings' },
   open_notifications_settings: { ar: 'افتح إعدادات الإشعارات', en: 'Open notification settings' },
@@ -98,13 +98,13 @@ const ENTRIES = [
   },
   {
     key: 'refund',
-    match: [/استرجاع|استرداد|ارجاع (المبلغ|الفلوس|المال)|الغاء (الحجز|حجزي|الطلب)|الغي (الحجز|حجزي)/, /refund|money back|cancel (my |the )?(booking|order|ticket)/],
+    match: [/استرجاع|استرداد|استرد|استرج|ثمن (ال)?تذكر|ارجاع (المبلغ|الفلوس|المال)|الغاء (الحجز|حجزي|الطلب)|الغي (الحجز|حجزي)/, /refund|money back|get (my )?money|cancel (my |the )?(booking|order|ticket)/],
     answer: {
       ar: 'يحق لصاحب الحجز فقط طلب الاسترجاع، حتى 48 ساعة قبل الفعالية، من تفاصيل الحجز.',
       en: 'Only the buyer can request a refund, up to 48 hours before the event, from the order details.',
     },
     steps: {
-      ar: ['افتح «تذاكري» ثم الحجز.', 'افتح «تفاصيل الحجز» واضغط «طلب استرجاع».'],
+      ar: ['افتح «فعالياتي» ثم الحجز.', 'افتح «تفاصيل الحجز» واضغط «طلب استرجاع».'],
       en: ['Open "My tickets", then the booking.', 'Open "Order details" and tap "Request a refund".'],
     },
     notes: {

@@ -306,6 +306,7 @@ const serializeEvent = (e, lang) => ({
   timezone: e.timezone,
   city: e.city,
   venueSummary: e.venueSummary,
+  coverImageUrl: e.coverImageUrl || null,
   goal: goalOf(e, lang),
 });
 

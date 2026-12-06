@@ -121,8 +121,12 @@ async function listPosts(user, communityId, query, lang) {
   const { community } = await core.openCommunity(user, communityId);
   const pg = parsePagination(query);
   const where = { communityId: community.id, status: STATUS.VISIBLE, ...(query.type ? { type: query.type } : {}) };
+  // «الأكثر تفاعلًا» (M-12e chip): likes + comments, newest first on ties; pinned posts always lead.
+  const order = query.sort === 'top'
+    ? [['pinned', 'DESC'], [sequelize.literal('("CommunityPost"."like_count" + "CommunityPost"."comment_count")'), 'DESC'], ['createdAt', 'DESC'], ['id', 'DESC']]
+    : [['pinned', 'DESC'], ['createdAt', 'DESC'], ['id', 'DESC']];
   const { rows, count } = await models.CommunityPost.findAndCountAll({
-    where, include: [author()], order: [['pinned', 'DESC'], ['createdAt', 'DESC'], ['id', 'DESC']], limit: pg.limit, offset: pg.offset,
+    where, include: [author()], order, limit: pg.limit, offset: pg.offset,
   });
   return { rows: await serializePosts(rows, user, community, lang), meta: buildMeta(pg, count) };
 }

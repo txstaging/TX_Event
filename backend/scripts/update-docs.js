@@ -14,7 +14,9 @@
  * Run it after ANY change to routes or validation schemas (it needs no database). `npm test` contains a
  * freshness check (tests/99-docs-fresh.test.js) that fails when you forget.
  * Hand-written pages are NOT touched: docs/MOBILE_APP.md (screen → endpoint map), docs/API.md (flows),
- * scripts/api-docs.descriptions.js (per-endpoint explanations).
+ * scripts/api-docs.descriptions.js (per-endpoint explanations), scripts/api-why/*.js (Arabic "why" + per-module flow in
+ * api-map.html; a new endpoint without an entry is listed when this runs). "Called from page" in api-map.html is traced
+ * from ../frontend/src by scripts/frontend-usage.js.
  */
 const fs = require('fs');
 const path = require('path');

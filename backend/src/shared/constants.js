@@ -28,6 +28,8 @@ const SOCIAL_PROVIDER = enumOf('google', 'apple');
 const NOTIFICATION_PREF = enumOf('event_reminders', 'payment_reminders', 'organizer_changes', 'community_replies', 'group_messages', 'weekly_news', 'recommended_events');
 /** Always on — the app shows these toggles disabled («إلزامي للحجوزات غير المدفوعة»). */
 const NOTIFICATION_PREF_LOCKED = Object.freeze(['payment_reminders']);
+/** Off until the user switches them on (M-14d: «أهم الأخبار أسبوعيًا»). */
+const NOTIFICATION_PREF_DEFAULT_OFF = Object.freeze(['weekly_news']);
 const LEGAL_KIND = enumOf('terms', 'privacy');
 const SUPPORT_TICKET_KIND = enumOf('support', 'bug');
 const SUPPORT_TICKET_STATUS = enumOf('open', 'closed');
@@ -150,9 +152,9 @@ const VOLUNTEER_REJECT_REASON = enumOf('role_full', 'not_a_fit', 'other');
 const COMMUNITY_KIND = enumOf('event', 'tx');
 const COMMUNITY_STATUS = enumOf('draft', 'active', 'archived');
 const COMMUNITY_MEMBER_ROLE = enumOf('member', 'volunteer');
-const COMMUNITY_POST_TYPE = enumOf('post', 'question', 'tip', 'announcement');
+const COMMUNITY_POST_TYPE = enumOf('post', 'question', 'job', 'tip', 'announcement');
 /** What a member may choose in «منشور جديد» — `announcement` is reserved for the organizer. */
-const COMMUNITY_MEMBER_POST_TYPES = Object.freeze(['post', 'question', 'tip']);
+const COMMUNITY_MEMBER_POST_TYPES = Object.freeze(['post', 'question', 'job', 'tip']);
 /** Posts, comments and chat messages: `hidden` = removed by moderation / account deletion, `deleted` = removed by the author. */
 const COMMUNITY_CONTENT_STATUS = enumOf('visible', 'hidden', 'deleted');
 const COMMUNITY_REPORT_TARGET = enumOf('post', 'comment');
@@ -238,6 +240,7 @@ module.exports = {
   SOCIAL_PROVIDER,
   NOTIFICATION_PREF,
   NOTIFICATION_PREF_LOCKED,
+  NOTIFICATION_PREF_DEFAULT_OFF,
   LEGAL_KIND,
   SUPPORT_TICKET_KIND,
   SUPPORT_TICKET_STATUS,

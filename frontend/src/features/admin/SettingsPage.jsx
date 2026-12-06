@@ -6,8 +6,8 @@ import { PageHeader } from '@/components/layout';
 import { useAsync } from '@/lib/hooks';
 import { errorText, fieldErrors } from '@/lib/formErrors';
 import { adminApi } from './api';
-const logoWhite = '/brand/logo-white.png';
-const logoColor = '/brand/logo-color.png';
+const logoWhite = '/brand/logo-white.svg';
+const logoColor = '/brand/logo-color.svg';
 import s from './SettingsPage.module.css';
 
 const SWATCHES = ['--primary-btn', '--navy-900', '--navy-800', '--teal-500', '--purple-600'];

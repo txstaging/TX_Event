@@ -3,7 +3,7 @@ import { NavLink, useLocation } from '@/lib/router';
 import { NAV } from '@/app/nav';
 import { cn } from '@/lib/cn';
 import Icon from '@/components/ui/Icon';
-const logo = '/brand/logo-white.png';
+const logo = '/brand/logo-white.svg';
 import s from './Sidebar.module.css';
 
 const isActive = (item, pathname) => (item.match || [item.to]).some((p) => pathname === p || pathname.startsWith(`${p}/`));

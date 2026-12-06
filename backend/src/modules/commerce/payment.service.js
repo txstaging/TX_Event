@@ -91,8 +91,10 @@ async function onPaymentFailed(payload, correlationId, t) {
   const attempt = await attemptFor(order, payload, correlationId, t);
   await finishAttempt(attempt, payload, { status: A.FAILED, signatureValid: true, verified: true, failureReason: payload.failureMessage || 'gateway_declined', failureCode: payload.failureCode || 'gateway_declined' }, t);
   if (order.status !== O.PENDING) return { outcome: 'ignored', orderId: order.id };
-  // M-09h «حجزك محفوظ»: a pay-later order keeps its seats until the deadline; the buyer retries or changes the method.
-  if (order.paymentMode === MODE.PAY_LATER && order.paymentDueAt && order.paymentDueAt > new Date()) {
+  // M-09h «حجزك محفوظ»: the order keeps its seats until its deadline (pay-later: the 48 h due date, pay-now: the checkout
+  // window); the buyer retries or picks another method. The expiry jobs release the seats at the deadline.
+  const deadline = order.paymentMode === MODE.PAY_LATER ? order.paymentDueAt : order.expiresAt;
+  if (deadline && deadline > new Date()) {
     await audit.record(null, { eventId: order.eventId, actorLabel: 'Payment gateway', action: 'payment.failed', result: 'failed', objectType: 'order', objectId: order.id, objectLabel: `#${order.orderNumber}`, reason: 'payment failed - reservation kept until the payment deadline', correlationId, transaction: t });
     return { outcome: 'failed_reservation_kept', orderId: order.id };
   }

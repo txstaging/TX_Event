@@ -11,10 +11,10 @@
 .logoLight { background: var(--neutral-25); border: 1px solid var(--neutral-100); }
 .logoDark { background: var(--navy-900); }
 .logoDark img { width: 66px; height: 48px; object-fit: contain; }
-/* the Figma frame crops the colour logo bitmap inside an 82x60 box */
+/* the Figma frame centres the colour logo (63.65x60) inside an 82x60 box */
 .logoBox { position: relative; display: block; width: 82px; height: 60px; flex: none; }
-.logoInner { position: absolute; inset: 0 0 0 4.88%; overflow: hidden; }
-.logoInner img { position: absolute; max-width: none; height: 135.14%; width: 156.25%; left: -27.68%; top: -21.35%; }
+.logoInner { position: absolute; inset: 0; }
+.logoInner img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .swatches { display: flex; gap: 8px; list-style: none; margin: 16px 0; padding: 0; }
 .swatches li { width: 28px; height: 28px; border-radius: 50%; }
 .replace { width: 100%; }

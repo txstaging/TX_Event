@@ -20,9 +20,10 @@ const T = C.NOTIFICATION_TYPE;
 const CAT = C.NOTIFICATION_CATEGORY;
 
 const TYPE_CATEGORY = {
-  [T.PAYMENT_DUE]: CAT.BOOKINGS,
-  [T.ORDER_CANCELLED]: CAT.BOOKINGS,
-  [T.TICKET_ISSUED]: CAT.BOOKINGS,
+  // M-16a has four chips (الكل · الفعاليات · المجتمع · التطوع): booking notices live under «الفعاليات»
+  [T.PAYMENT_DUE]: CAT.EVENTS,
+  [T.ORDER_CANCELLED]: CAT.EVENTS,
+  [T.TICKET_ISSUED]: CAT.EVENTS,
   [T.SESSION_REMINDER]: CAT.EVENTS,
   [T.ORGANIZER_CHANGE]: CAT.EVENTS,
   [T.ANNOUNCEMENT]: CAT.EVENTS,
@@ -160,7 +161,7 @@ async function collect(user, { eventId } = {}) {
     items.push({ source: 'delivery', id: d.id, messageId: d.messageId, eventId: d.eventId, kind: d.message.kind, trigger: d.message.trigger, title: d.message.title, body: d.message.body, deepLink: d.message.deepLink, type, category: TYPE_CATEGORY[type], action, at: d.deliveredAt || d.createdAt, readAt });
   }
   for (const n of personal) {
-    items.push({ source: 'personal', id: n.id, messageId: null, eventId: n.eventId, kind: 'system', trigger: n.type, title: n.title, body: n.body, deepLink: null, type: n.type, category: n.category, action: n.actionType ? { type: n.actionType, targetId: n.actionTargetId } : null, at: n.createdAt, readAt: n.readAt });
+    items.push({ source: 'personal', id: n.id, messageId: null, eventId: n.eventId, kind: 'system', trigger: n.type, title: n.title, body: n.body, deepLink: null, type: n.type, category: n.category === CAT.BOOKINGS ? CAT.EVENTS : n.category, action: n.actionType ? { type: n.actionType, targetId: n.actionTargetId } : null, at: n.createdAt, readAt: n.readAt });
   }
   return items.sort((a, b) => b.at - a.at);
 }
@@ -198,7 +199,7 @@ async function inbox(user, query, lang) {
 async function categories(user, lang) {
   const all = await collect(user);
   const count = (key) => all.filter((i) => (key === 'all' || i.category === key));
-  return ['all', ...Object.values(CAT)].map((key) => ({ key, name: CATEGORY_NAMES[key][lang] || CATEGORY_NAMES[key].en, count: count(key).length, unreadCount: count(key).filter((i) => !i.readAt).length }));
+  return ['all', ...Object.values(CAT).filter((key) => key !== CAT.BOOKINGS)].map((key) => ({ key, name: CATEGORY_NAMES[key][lang] || CATEGORY_NAMES[key].en, count: count(key).length, unreadCount: count(key).filter((i) => !i.readAt).length }));
 }
 
 async function markRead(user, id) {

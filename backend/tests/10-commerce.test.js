@@ -504,16 +504,23 @@ test('TK-005: amount mismatch keeps the order pending, records the attempt and a
   assert.equal(wrongCurrency.body.data.outcome, 'amount_mismatch');
 });
 
-test('TK-005: payment.failed fails the order and releases the reservation', async () => {
+test('TK-005: payment.failed keeps the pay-now reservation until the checkout window ends; the expiry job then releases it', async () => {
   const pass = await createPass({ key: 'failing', quota: 2 });
   const o = await buy(buyer2.auth, pass.id, 2);
   assert.equal((await models.PassType.findByPk(pass.id)).reservedCount, 2);
   await startPay(buyer2.auth, o.body.data.id);
   const res = await simulate(buyer2.auth, o.body.data.id, { outcome: 'failed' });
-  assert.equal(res.body.data.outcome, 'failed');
-  assert.equal((await models.Order.findByPk(o.body.data.id)).status, 'failed');
-  assert.equal((await models.PassType.findByPk(pass.id)).reservedCount, 0);
+  assert.equal(res.body.data.outcome, 'failed_reservation_kept');
+  assert.equal((await models.Order.findByPk(o.body.data.id)).status, 'pending');
+  assert.equal((await models.PassType.findByPk(pass.id)).reservedCount, 2);
   assert.equal((await ticketsOf(o.body.data.id)).length, 0);
+  const status = await api().get(`/v1/orders/${o.body.data.id}/payment`).set(buyer2.auth);
+  assert.equal(status.body.data.status, 'failed');
+  assert.equal(status.body.data.canRetry, true);
+  // window over -> the expiry job releases the seats
+  await models.Order.update({ expiresAt: new Date(Date.now() - 1000) }, { where: { id: o.body.data.id } });
+  await orderService.expirePendingOrders();
+  assert.equal((await models.PassType.findByPk(pass.id)).reservedCount, 0);
   assert.ok(await models.PaymentAttempt.findOne({ where: { orderId: o.body.data.id, status: 'failed' } }));
 });
 

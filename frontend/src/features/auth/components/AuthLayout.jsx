@@ -1,7 +1,7 @@
 'use client';
 
 import { Icon } from '@/components/ui';
-const logo = '/brand/logo-white.png';
+const logo = '/brand/logo-white.svg';
 import s from './AuthLayout.module.css';
 
 const POINTS = ['One sign-in for every role', 'Access given by your organization’s owner', 'Every action is recorded'];

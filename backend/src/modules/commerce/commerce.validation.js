@@ -109,7 +109,12 @@ const createOrder = z.object({
   paymentMode: oneOf(C.PAYMENT_MODE).default('pay_now'),
   companyName: z.string().trim().max(160).optional(),
   billing: z.object({ name: z.string().max(160).optional(), email: z.string().email().optional(), address: z.string().max(300).optional(), country: z.string().max(2).optional(), taxId: z.string().max(40).optional() }).optional(),
-}).superRefine((b, ctx) => b.items.forEach((it, i) => { if (it.holders && it.holders.length > it.quantity) ctx.addIssue({ code: 'custom', path: ['items', i, 'holders'], message: 'More holders than tickets' }); }));
+}).superRefine((b, ctx) => b.items.forEach((it, i) => {
+  if (!it.holders) return;
+  if (it.holders.length > it.quantity) ctx.addIssue({ code: 'custom', path: ['items', i, 'holders'], message: 'More holders than tickets' });
+  // M-09b: a ticket for someone else needs that person's e-mail — never silently hand it to the buyer
+  it.holders.forEach((h, j) => { if (!h.isSelf && !h.email) ctx.addIssue({ code: 'custom', path: ['items', i, 'holders', j, 'email'], message: 'Holder e-mail is required for a ticket that is not yours' }); });
+}));
 const quote = z.object({ items: z.array(z.object({ passTypeId: uuid, quantity: z.number().int().min(1).max(100) })).min(1).max(10), couponCode: couponCode.optional() });
 const pay = z.object({ method: oneOf(C.PAYMENT_METHOD).optional() });
 const simulate = z.object({

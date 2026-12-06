@@ -371,7 +371,10 @@ test('M-05: Home shows my next event, my unpaid reservation and stops recommendi
   assert.equal(next.daysUntil, expectedDays);
   assert.ok([3, 4].includes(next.daysUntil));
   assert.equal(next.phase, 'upcoming');
-  assert.deepEqual(pendingPayments, [{ orderId: reserved.id, number: reserved.number, eventId: far.id, eventName: 'ملتقى المستقبل البعيد', ticketCount: 2, paymentDueAt: reserved.paymentDueAt, totalMinor: reserved.totalMinor, currency: 'EGP' }]);
+  // each reservation carries the event card (cover, date, venue) — M-05 «فعالياتك القادمة · بانتظار الدفع»
+  assert.equal(pendingPayments[0].event.id, far.id);
+  assert.ok('coverImageUrl' in pendingPayments[0].event && pendingPayments[0].event.startsAt);
+  assert.deepEqual(pendingPayments.map(({ event, ...p }) => p), [{ orderId: reserved.id, number: reserved.number, eventId: far.id, eventName: 'ملتقى المستقبل البعيد', ticketCount: 2, paymentDueAt: reserved.paymentDueAt, totalMinor: reserved.totalMinor, currency: 'EGP' }]);
   assert.match(pendingPayments[0].number, /^TX-\d+$/);
   assert.equal(new Date(pendingPayments[0].paymentDueAt).getTime(), new Date(far.startsAt).getTime() - 48 * HOUR);
   assert.equal(count, 2);

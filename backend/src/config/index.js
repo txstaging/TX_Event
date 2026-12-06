@@ -47,7 +47,7 @@ const config = {
     maxFailedLogins: int(env.MAX_FAILED_LOGINS, 5),
     lockoutMinutes: int(env.LOCKOUT_MINUTES, 15),
     otpTtlMinutes: int(env.OTP_TTL_MINUTES, 10),
-    otpMaxAttempts: int(env.OTP_MAX_ATTEMPTS, 5),
+    otpMaxAttempts: int(env.OTP_MAX_ATTEMPTS, 3),
     passwordResetTtlMinutes: int(env.PASSWORD_RESET_TTL_MINUTES, 30),
     inviteTtlHours: int(env.INVITE_TTL_HOURS, 72),
     exposeDevSecrets: bool(env.EXPOSE_DEV_SECRETS, false) && !isProd,

@@ -493,6 +493,9 @@ async function startPayment(req, id, { method } = {}) {
 
 const FAILED_ATTEMPTS = [A.FAILED, A.AMOUNT_MISMATCH];
 
+/** M-09h default text when the gateway gives no message of its own. */
+const DECLINED_MESSAGE = { en: 'The payment was declined. No amount was charged.', ar: 'رفض البنك العملية. لم يُخصم أي مبلغ من حسابك.' };
+
 /** GET /orders/:id/payment — what the processing / failed screens poll (M-09g, M-09h). */
 async function paymentStatus(req, id) {
   const order = await models.Order.findOne({ where: { id, buyerUserId: req.user.id } });
@@ -511,7 +514,7 @@ async function paymentStatus(req, id) {
   return {
     orderId: order.id, number: orderNumberLabel(order), orderStatus: order.status, status,
     failure: status === 'failed'
-      ? { code: (failed && failed.failureCode) || 'payment_failed', message: (failed && failed.failureReason && failed.failureReason !== 'gateway_declined' ? failed.failureReason : null) || 'The payment was declined. No amount was charged.' }
+      ? { code: (failed && failed.failureCode) || 'payment_failed', message: (failed && failed.failureReason && failed.failureReason !== 'gateway_declined' ? failed.failureReason : null) || DECLINED_MESSAGE[requestLanguage(req, 'en')] || DECLINED_MESSAGE.en }
       : null,
     canRetry: canPay(order, now),
     /** M-09h «حجزك محفوظ»: true while the seats stay reserved for this order. */

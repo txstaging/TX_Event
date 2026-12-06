@@ -200,7 +200,7 @@ test('M-11a: overview — ticket, day counter, now / next in my agenda, tiles', 
   const res = await get(me, '/space?lang=ar');
   assert.equal(res.status, 200, JSON.stringify(res.body));
   const d = res.body.data;
-  assert.deepEqual(d.event, { id: event.id, name: 'قمة رواد المستقبل 2026', venueName: 'مركز مصر للمعارض الدولية', city: 'Cairo', startsAt: event.startsAt.toISOString(), endsAt: event.endsAt.toISOString(), timezone: TZ });
+  assert.deepEqual(d.event, { id: event.id, name: 'قمة رواد المستقبل 2026', venueName: 'مركز مصر للمعارض الدولية', city: 'Cairo', coverImageUrl: null, startsAt: event.startsAt.toISOString(), endsAt: event.endsAt.toISOString(), timezone: TZ });
   const ticket = await models.Ticket.findOne({ where: { holderUserId: me.id, eventId: event.id } });
   const gate = models.PassType.rawAttributes.gate ? 'A' : null;
   assert.deepEqual(d.myTicket, { ticketId: ticket.id, passName: 'أعمال', gate });
