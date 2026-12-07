@@ -245,7 +245,9 @@ async function saveToAgenda(req, sessionId) {
   const session = await Session.findOne({ where: { id: sessionId, status: C.SESSION_STATUS.PUBLISHED, eventId: event.id } });
   if (!session) throw notFound('Session');
 
-  const verdict = (await access.evaluateForUser({ eventId: event.id, userId: req.user.id, sessions: [session] })).get(session.id);
+  // The room is required: zone entitlements (room.zoneId) only apply when it is passed — same verdict as GET /agenda.
+  const room = session.roomId ? await Room.findOne({ where: { id: session.roomId, eventId: event.id } }) : null;
+  const verdict = (await access.evaluateForUser({ eventId: event.id, userId: req.user.id, sessions: [session], rooms: room ? [room] : [] })).get(session.id);
   if (![C.ACCESS.INCLUDED, C.ACCESS.BOOKING_REQUIRED].includes(verdict.status)) throw notEligible(verdict);
 
   const [, created] = await SavedSession.findOrCreate({ where: { userId: req.user.id, sessionId }, defaults: { eventId: event.id } });

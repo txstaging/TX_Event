@@ -541,6 +541,24 @@ test('AG-003: My Agenda — save, idempotency, ineligible, conflicts, meetings, 
   await models.Meeting.destroy({ where: { id: meeting.id } });
 });
 
+test('My Agenda save honours zone entitlements — same verdict as GET /agenda', async () => {
+  // visitor's only rule is on a zone: access comes from session → room → zone
+  const lounge = await models.VenueZone.create({ eventId, venueId: venue.id, code: 'Z9', name: { en: 'Lounge', ar: 'الاستراحة' }, floor: 'Ground' });
+  const diner = await models.Room.create({ eventId, venueId: venue.id, zoneId: lounge.id, name: { en: 'Diner', ar: 'المطعم' }, capacity: 200 });
+  await models.EntitlementRule.create({ eventId, passTypeId: visitor.id, subjectType: 'zone', subjectId: lounge.id, access: 'included' });
+  const lunch = await makeSession({ title: { en: 'Networking lunch', ar: 'غداء التواصل' }, startsAt: at(70), endsAt: at(71), roomId: diner.id });
+  await publishSession(lunch.id);
+
+  const guest = await h.attendeeLogin('visitor@test.dev');
+  await ticketFor(guest.user, visitor);
+  const tv = guest.auth;
+
+  const listed = (await h.api().get(pub('/agenda')).set(tv)).body.data.find((s) => s.id === lunch.id);
+  assert.equal(listed.access.status, 'included');
+  const saved = await h.api().post('/v1/me/agenda').set(tv).send({ sessionId: lunch.id });
+  assert.equal(saved.status, 201, JSON.stringify(saved.body));
+});
+
 test('UAT-05: two attendees race for the last seat — exactly one is confirmed; cancel promotes the waitlist', async () => {
   const t2 = await login('u2@test.dev');
   const t3 = await login('u3@test.dev');
