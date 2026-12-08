@@ -53,6 +53,14 @@ const config = {
     exposeDevSecrets: bool(env.EXPOSE_DEV_SECRETS, false) && !isProd,
     /** M-02c «resend timer»: a new code can be requested this long after the previous one. */
     otpResendSeconds: int(env.OTP_RESEND_SECONDS, 60),
+    /**
+     * Store-review account (Google Play / App Store reviewers): this one attendee e-mail always gets the
+     * fixed code below and no e-mail is sent. Both empty = switched off. Never a staff/admin account.
+     */
+    reviewAccount: {
+      email: String(env.REVIEW_ACCOUNT_EMAIL || '').trim().toLowerCase(),
+      otp: String(env.REVIEW_ACCOUNT_OTP || '').trim(),
+    },
     /** Social sign-in (M-02): OAuth client ids whose ID tokens we accept (`aud`). Empty list = provider disabled (501). */
     social: {
       google: { clientIds: list(env.GOOGLE_CLIENT_IDS) },

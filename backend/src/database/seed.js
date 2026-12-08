@@ -220,6 +220,8 @@ async function seed() {
       ['hossam.ali@mail.example', 'Hossam Ali', 'engage', 'supplier', ['logistics'], ['find_customers'], 'FleetOne', 'Sales director', true],
       ['mai.k@mail.example', 'Mai Khaled', 'business', 'mentor', ['ai', 'climate'], ['mentor_founders'], 'GreenGrid', 'Advisor', true],
       ['omar.f@mail.example', 'Omar Fathy', 'engage', 'founder', ['climate', 'ai'], ['raise_funding', 'find_investors'], 'ClimaTech', 'Founder', true],
+      // Store-review account (fixed OTP, see REVIEW_ACCOUNT_* in .env) — a full attendee so reviewers see real screens.
+      [config.auth.reviewAccount.email || 'review@txevents.example', 'App Review', 'business', 'founder', ['ai', 'fintech'], ['find_investors'], 'TX Events', 'Reviewer', true],
     ];
     for (const [email, fullName, passKey, netRole, interests, goals, company, jobTitle, networking] of attendeeDefs) {
       const user = await M.User.create({ email, fullName, preferredLanguage: 'ar', status: 'active', emailVerifiedAt: new Date() }, t);
@@ -257,7 +259,11 @@ async function seed() {
     console.log(`  Event manager  : omar@txevents.example / ${DEMO_PASSWORD}`);
     console.log(`  Finance + supervisor: lina@txevents.example / ${DEMO_PASSWORD}`);
     console.log(`  Gate staff     : gate07@txevents.example / ${DEMO_PASSWORD}`);
-    console.log('  Attendees sign in with an e-mail OTP, e.g. ahmed.samir@mail.example\n');
+    console.log('  Attendees sign in with an e-mail OTP, e.g. ahmed.samir@mail.example');
+    if (config.auth.reviewAccount.email && config.auth.reviewAccount.otp) {
+      console.log(`  Store review   : ${config.auth.reviewAccount.email} / OTP ${config.auth.reviewAccount.otp}`);
+    }
+    console.log('');
     console.log(`  Event id: ${event.id}`);
   });
 }

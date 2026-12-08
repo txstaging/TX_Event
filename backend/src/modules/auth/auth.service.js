@@ -271,15 +271,20 @@ async function requestOtp({ email, language }, req) {
   }
 
   await OtpCode.update({ consumedAt: new Date() }, { where: { email: normalized, purpose: OTP_PURPOSE.LOGIN, consumedAt: null } });
-  const code = randomCode(6);
+  // Store-review account: a fixed code and no e-mail, so app-store reviewers can always sign in.
+  const review = config.auth.reviewAccount;
+  const isReviewAccount = Boolean(review.email && review.otp && normalized === review.email);
+  const code = isReviewAccount ? review.otp : randomCode(6);
   await OtpCode.create({ email: normalized, codeHash: otpHash(normalized, code), purpose: OTP_PURPOSE.LOGIN, expiresAt: new Date(Date.now() + config.auth.otpTtlMinutes * 60_000), ip: req.ctx.ip });
 
-  const ar = language === 'ar';
-  await mailer.send({
-    to: normalized,
-    subject: ar ? 'رمز تسجيل الدخول إلى TX EVENTS' : 'Your TX EVENTS sign-in code',
-    text: ar ? `رمز التحقق الخاص بك هو ${code}. ينتهي خلال ${config.auth.otpTtlMinutes} دقائق.` : `Your verification code is ${code}. It expires in ${config.auth.otpTtlMinutes} minutes.`,
-  });
+  if (!isReviewAccount) {
+    const ar = language === 'ar';
+    await mailer.send({
+      to: normalized,
+      subject: ar ? 'رمز تسجيل الدخول إلى TX EVENTS' : 'Your TX EVENTS sign-in code',
+      text: ar ? `رمز التحقق الخاص بك هو ${code}. ينتهي خلال ${config.auth.otpTtlMinutes} دقائق.` : `Your verification code is ${code}. It expires in ${config.auth.otpTtlMinutes} minutes.`,
+    });
+  }
   if (config.auth.exposeDevSecrets) response.devCode = code;
   return response;
 }

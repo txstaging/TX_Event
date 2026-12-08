@@ -161,6 +161,40 @@ test('M-02d: a wrong code reports the attempts remaining, then the code locks', 
   assert.equal(await models.User.count({ where: { email: 'locked@mail.test' } }), 0);
 });
 
+test('Store review: the review e-mail always gets the fixed code and no e-mail; everyone else is unchanged', async () => {
+  const saved = { ...config.auth.reviewAccount };
+  config.auth.reviewAccount = { email: 'review@store.test', otp: '123456' };
+  const sent = [];
+  const original = mailer.transports.log.send;
+  mailer.transports.log.send = async (message) => { sent.push(message); return { provider: 'test', id: null }; };
+  try {
+    const req = await api().post('/v1/auth/otp/request').send({ email: 'Review@Store.test' });
+    assert.equal(req.status, 200);
+    assert.equal(req.body.data.devCode, '123456');
+    assert.equal(sent.length, 0, 'no e-mail is sent to the review account');
+
+    const ok = await api().post('/v1/auth/otp/verify').send({ email: 'review@store.test', code: '123456' });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.data.user.email, 'review@store.test');
+
+    // the same fixed code works again on the next sign-in
+    await api().post('/v1/auth/otp/request').send({ email: 'review@store.test' });
+    const again = await api().post('/v1/auth/otp/verify').send({ email: 'review@store.test', code: '123456' });
+    assert.equal(again.status, 200);
+
+    // any other e-mail still gets a random code by e-mail, and 123456 is not accepted for it
+    const other = await api().post('/v1/auth/otp/request').send({ email: 'someone.else@store.test' });
+    assert.equal(sent.length, 1);
+    if (other.body.data.devCode !== '123456') {
+      const bad = await api().post('/v1/auth/otp/verify').send({ email: 'someone.else@store.test', code: '123456' });
+      assert.equal(bad.status, 401);
+    }
+  } finally {
+    mailer.transports.log.send = original;
+    config.auth.reviewAccount = saved;
+  }
+});
+
 test('M-02d: a code that expired or was never sent is OTP_INVALID with nothing left to try', async () => {
   const res = await api().post('/v1/auth/otp/verify').send({ email: 'nobody@mail.test', code: '123456' });
   assert.equal(res.status, 401);
