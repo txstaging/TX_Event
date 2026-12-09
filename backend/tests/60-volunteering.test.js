@@ -579,7 +579,7 @@ test('tenant isolation: another organization cannot see or decide, and ids from 
   assert.equal((await models.VolunteerApplication.findByPk(anyApp.id)).status, 'accepted');
 });
 
-test('account deletion: user.deleted cancels the person\'s applications, frees the spot and erases phone and motivation', async () => {
+test('account deletion: user.deleted cancels the person\'s applications, frees the spot, but keeps what they wrote (soft delete)', async () => {
   const fresh = await createOpportunity(manager.auth, eventA.id, { title: { en: 'Second call' } });
   const pending = await applied(sara, fresh.id, fresh.roles[0].id);
   const acceptedRow = await models.VolunteerApplication.findOne({ where: { userId: sara.user.id, status: 'accepted' } });
@@ -594,8 +594,8 @@ test('account deletion: user.deleted cancels the person\'s applications, frees t
   assert.equal(rows.length, 2);
   for (const r of rows) {
     assert.equal(r.status, 'cancelled');
-    assert.equal(r.phone, null);
-    assert.equal(r.motivation, null);
+    assert.equal(r.phone, '+20 100 123 4567');
+    assert.equal(r.motivation, 'أحب العمل مع الناس.');
     assert.equal(r.passCode, null);
   }
   assert.ok(rows.some((r) => r.id === pending.id) && rows.some((r) => r.id === acceptedRow.id));

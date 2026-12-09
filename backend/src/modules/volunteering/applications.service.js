@@ -391,8 +391,8 @@ async function reject(req, id, { reasonCode, message }) {
 
 // ── Account deletion ────────────────────────────────────────
 /**
- * `user.deleted`: every live application of that person is cancelled (an accepted one gives its spot back)
- * and phone / motivation are erased from all of their applications.
+ * `user.deleted`: every live application of that person is cancelled (an accepted one gives its spot back).
+ * The account is only soft-deleted, so the applications themselves are kept as they are.
  */
 async function scrubForDeletedUser(userId) {
   const cancelled = await sequelize.transaction(async (t) => {
@@ -400,7 +400,6 @@ async function scrubForDeletedUser(userId) {
     const out = [];
     for (const row of rows) {
       if (canCancel(row)) out.push({ application: row, wasAccepted: await cancelLocked(row, t) });
-      await row.update({ phone: null, motivation: null }, { transaction: t });
     }
     return out;
   });

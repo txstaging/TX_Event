@@ -110,6 +110,15 @@ const config = {
   mail: {
     transport: env.MAIL_TRANSPORT || 'log',
     from: env.MAIL_FROM || 'TX EVENTS <no-reply@txevents.example>',
+    /** Used when MAIL_TRANSPORT=smtp. Port 587 = STARTTLS (SMTP_SECURE=false); port 465 = implicit TLS (SMTP_SECURE=true). */
+    smtp: {
+      host: env.SMTP_HOST || '',
+      port: int(env.SMTP_PORT, 587),
+      secure: bool(env.SMTP_SECURE, false),
+      user: env.SMTP_USER || '',
+      pass: env.SMTP_PASS || '',
+      timeoutMs: int(env.SMTP_TIMEOUT_MS, 15000),
+    },
   },
 
   ai: {

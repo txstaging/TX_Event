@@ -16,7 +16,6 @@ const bus = require('../../shared/bus');
 const audit = require('../../shared/services/audit');
 const notificationPrefs = require('../../shared/services/notificationPrefs');
 const { pick } = require('../../shared/i18n');
-const { uuid } = require('../../shared/crypto');
 const { forbidden, notFound, unprocessable } = require('../../shared/errors');
 const { invalidateUser, invalidateSession } = require('../../shared/middleware/auth');
 // Documented contract (CONVENTIONS §1): consents are written only through the consent service (append-only history + `consent.changed`).
@@ -24,7 +23,7 @@ const consents = require('../commerce/consent.service');
 const uploads = require('../app/uploads.service');
 const auth = require('./auth.service');
 
-const { User, Ticket, Event, ConsentRecord, UserInterest, PushToken, RefreshToken, OtpCode, OneTimeToken, UserIdentity } = models;
+const { User, Ticket, Event, ConsentRecord, UserInterest, PushToken, RefreshToken, OtpCode, OneTimeToken } = models;
 
 /** "Holds a ticket": anything that was not revoked, refunded or expired (an unpaid pay-later seat counts). */
 const HELD = [C.TICKET_STATUS.PENDING, C.TICKET_STATUS.ACTIVE, C.TICKET_STATUS.CHECKED_IN];
@@ -184,9 +183,12 @@ async function deletionPreview(user, lang) {
 }
 
 /**
- * Permanent and immediate. The row is kept (orders, tickets and audit entries still point at it) but carries no
- * personal data: the e-mail becomes a unique tombstone, so the address is free to register again as a NEW account.
- * Everything other modules hold about the person is theirs to clean up on `user.deleted`.
+ * Soft delete. The account is flagged (`deletedAt`, status `disabled`) and signed out everywhere, but nothing the
+ * person entered is erased: profile, interests, photo, linked Apple/Google identities and the e-mail all stay, so a
+ * platform admin can restore the account later. Because the e-mail stays on the row, the same address cannot sign
+ * in or register again while the account is deleted.
+ * Only sign-in secrets (sessions, codes, reset links) and device push tokens are removed.
+ * Other modules react to `user.deleted` by hiding the person, not by erasing their data.
  */
 async function deleteAccount(req) {
   const userId = req.user.id;
@@ -194,34 +196,19 @@ async function deleteAccount(req) {
     throw forbidden('Staff accounts cannot be deleted from the app. Ask the organization owner to remove the account.', 'STAFF_ACCOUNT');
   }
 
-  const { avatarUrl, sessionIds } = await sequelize.transaction(async (transaction) => {
+  const sessionIds = await sequelize.transaction(async (transaction) => {
     const user = await User.findByPk(userId, { transaction, lock: transaction.LOCK.UPDATE });
     if (!user || user.deletedAt) throw notFound('Account');
     const now = new Date();
-    const before = { avatarUrl: user.avatarUrl, email: user.email };
 
     const sessions = await RefreshToken.findAll({ where: { userId, revokedAt: null }, attributes: ['familyId'], transaction });
     await RefreshToken.update({ revokedAt: now, revokedReason: 'account_deleted' }, { where: { userId, revokedAt: null }, transaction });
-    await UserInterest.destroy({ where: { userId }, transaction });
     await PushToken.destroy({ where: { userId }, transaction });
-    await UserIdentity.destroy({ where: { userId }, transaction });
     await OneTimeToken.destroy({ where: { userId }, transaction });
-    await OtpCode.destroy({ where: { email: before.email }, transaction });
+    await OtpCode.destroy({ where: { email: user.email }, transaction });
 
     await user.update(
       {
-        email: `deleted-${uuid()}@deleted.invalid`,
-        fullName: 'Deleted user',
-        firstName: null,
-        lastName: null,
-        phone: null,
-        headline: null,
-        company: null,
-        bio: null,
-        avatarUrl: null,
-        passwordHash: null,
-        attendeeListVisible: false,
-        notificationPrefs: {},
         status: C.USER_STATUS.DISABLED,
         disabledAt: now,
         deletionRequestedAt: user.deletionRequestedAt || now,
@@ -229,14 +216,12 @@ async function deleteAccount(req) {
       },
       { transaction },
     );
-    // No name or e-mail in the entry: the audit trail is immutable and must not keep what was just erased.
-    await audit.record(req, { action: 'account.deleted', actorLabel: 'Deleted user', objectType: 'user', objectId: userId, objectLabel: 'Deleted user', transaction });
-    return { avatarUrl: before.avatarUrl, sessionIds: sessions.map((s) => s.familyId) };
+    await audit.record(req, { action: 'account.deleted', actorId: userId, actorLabel: user.fullName, objectType: 'user', objectId: userId, objectLabel: user.email, transaction });
+    return sessions.map((s) => s.familyId);
   });
 
   sessionIds.forEach(invalidateSession);
   invalidateUser(userId);
-  await uploads.removeByUrl(avatarUrl);
   bus.emit('user.deleted', { userId });
   return { deleted: true };
 }

@@ -33,11 +33,10 @@ function register(bus) {
   bus.on('speaker.changed', ({ event }) => schedule(event && event.id, ['agenda']));
   bus.on('news.published', ({ event }) => schedule(event && event.id, ['news']));
   bus.on('news.retracted', ({ event }) => schedule(event && event.id, ['news']));
-  // Account erased (M-14f): diagnostics stay as anonymous statistics, without the person or any stored text.
+  // Account soft-deleted (M-14f): the copilot history is kept; only actions still waiting for the person's confirmation go.
   bus.on('user.deleted', async ({ userId }) => {
     if (!userId) return;
     const { models } = require('../../database');
-    await models.CopilotQuery.update({ userId: null, questionText: null, answerText: null }, { where: { userId } });
     await models.PendingAction.destroy({ where: { userId } });
   });
 }

@@ -21,6 +21,7 @@ const audit = require('../../shared/services/audit');
 const mailer = require('../../shared/services/mailer');
 const logger = require('../../shared/logger');
 const social = require('./social.service');
+const { otpEmail } = require('./otp.email');
 
 const { User, RefreshToken, OtpCode, OneTimeToken, RoleAssignment, Event, Organization, UserIdentity } = models;
 
@@ -275,15 +276,17 @@ async function requestOtp({ email, language }, req) {
   const review = config.auth.reviewAccount;
   const isReviewAccount = Boolean(review.email && review.otp && normalized === review.email);
   const code = isReviewAccount ? review.otp : randomCode(6);
-  await OtpCode.create({ email: normalized, codeHash: otpHash(normalized, code), purpose: OTP_PURPOSE.LOGIN, expiresAt: new Date(Date.now() + config.auth.otpTtlMinutes * 60_000), ip: req.ctx.ip });
+  const otp = await OtpCode.create({ email: normalized, codeHash: otpHash(normalized, code), purpose: OTP_PURPOSE.LOGIN, expiresAt: new Date(Date.now() + config.auth.otpTtlMinutes * 60_000), ip: req.ctx.ip });
 
   if (!isReviewAccount) {
-    const ar = language === 'ar';
-    await mailer.send({
-      to: normalized,
-      subject: ar ? 'رمز تسجيل الدخول إلى TX EVENTS' : 'Your TX EVENTS sign-in code',
-      text: ar ? `رمز التحقق الخاص بك هو ${code}. ينتهي خلال ${config.auth.otpTtlMinutes} دقائق.` : `Your verification code is ${code}. It expires in ${config.auth.otpTtlMinutes} minutes.`,
-    });
+    try {
+      await mailer.send({ to: normalized, ...otpEmail({ code, minutes: config.auth.otpTtlMinutes, language }) });
+    } catch (err) {
+      // The person never got this code: drop it, so the resend cool-down does not block an immediate retry.
+      await otp.destroy();
+      logger.error({ err }, 'failed to send sign-in code e-mail');
+      throw new AppError(503, 'MAIL_UNAVAILABLE', 'We could not send the code right now. Please try again.');
+    }
   }
   if (config.auth.exposeDevSecrets) response.devCode = code;
   return response;
@@ -360,6 +363,9 @@ async function socialLogin({ provider, idToken, firstName, lastName, language, d
   const { user, isNewUser } = await sequelize.transaction(async (transaction) => {
     const link = await UserIdentity.findOne({ where: { provider: identity.provider, subject: identity.subject }, transaction });
     let found = link ? await User.findByPk(link.userId, { transaction }) : await User.findOne({ where: { email: identity.email }, transaction });
+    if (found && found.deletedAt) {
+      throw forbidden(`This account was deleted. Contact ${config.app.supportEmail} to restore it.`, 'ACCOUNT_DELETED');
+    }
     if (found && notAnAttendee(found)) {
       throw forbidden('This account cannot sign in with Apple or Google. Staff accounts sign in with e-mail and password.', 'SOCIAL_ACCOUNT_NOT_ALLOWED');
     }

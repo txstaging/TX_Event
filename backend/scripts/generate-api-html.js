@@ -12,7 +12,8 @@
  *   n   1 when the endpoint did not exist before the mobile v3 design   (not in scripts/api-baseline-v2.json)
  *   w   the web-console pages that call it, e.g. [{ r: '/orders/:orderId', pg: 'OrderDetailPage', f: 'commerceApi.order' }]
  *       — traced from frontend/src by scripts/frontend-usage.js; `w: []` on a web endpoint = not wired in the console yet
- *   y   WHY it exists / when it is called, in Arabic                       (hand-written: scripts/api-why/<module>.js)
+ *   g   page-less web endpoints: the GENERATED proposal screens that show it, [[screenId, pin]] (images in docs/screens/generated)
+ *   y   WHY it exists / when it is called, in Arabic                      (hand-written: scripts/api-why/<module>.js)
  * plus, per section, what that part of the system does and its flow      (same files, `section`)
  *
  * The page itself is scripts/templates/api-map.template.html — edit the look there, never in docs/api-map.html.
@@ -121,7 +122,8 @@ function webScreens() {
       if (!page.startsWith('/') || !shot.img || !fs.existsSync(path.join(dir, shot.img))) continue;
       const route = page.replace(/\[(\w+)\]/g, ':$1');
       const landedOk = new RegExp(`^${page.replace(/\[\w+\]/g, '[^/]+')}/?$`).test(shot.landed || page);
-      if (!out[route] && landedOk) out[route] = { img: `screens/${shot.img}`, w: shot.w, h: shot.h, who };
+      // pins: frontend function → the blue number drawn on the screenshot over the element that calls it
+      if (!out[route] && landedOk) out[route] = { img: `screens/${shot.img}`, w: shot.w, h: shot.h, who, ...(shot.pins ? { pins: shot.pins } : {}) };
     }
   }
   return out;
@@ -137,6 +139,23 @@ function mobileScreens() {
     if (m) out[m[1]] ||= `screens/mobile/${f}`;
   }
   return out;
+}
+
+/**
+ * Generated (mock) console screens for endpoints no page calls yet — docs/screens/generated/_index.json, written by
+ * outside the project (they are proposals only, not code). Returns { shots: id → { t, r, x, img, w, h }, byKey: 'METHOD /v1/path' → [[id, pin]] }.
+ */
+function generatedScreens() {
+  const file = path.join(root, 'docs', 'screens', 'generated', '_index.json');
+  const shots = {};
+  const byKey = new Map();
+  if (!fs.existsSync(file)) return { shots, byKey };
+  for (const s of JSON.parse(fs.readFileSync(file, 'utf8')).screens || []) {
+    if (!fs.existsSync(path.join(root, 'docs', s.img))) continue;
+    shots[s.id] = { t: s.title, r: s.route, x: s.extends || '', img: s.img, w: s.w, h: s.h };
+    for (const e of s.endpoints) byKey.set(e.key, [...(byKey.get(e.key) || []), [s.id, e.pin]]);
+  }
+  return { shots, byKey };
 }
 
 // ── why: hand-written Arabic explanations (scripts/api-why/<module>.js) ───────────────────
@@ -199,6 +218,8 @@ function build() {
   const { index: web, unknown: unknownWeb } = frontendFound
     ? webIndex(new Set(routers.flatMap((m) => m.routes.map((r) => `${r.method} ${shape(`/v1${r.path}`)}`))))
     : { index: new Map(), unknown: [] };
+  const gen = generatedScreens();
+  const staleGenerated = new Set();
   const order = [...Object.keys(AR).filter((n) => routers.some((m) => m.name === n)), ...routers.map((m) => m.name).filter((n) => !AR[n])];
 
   for (const name of order) {
@@ -241,6 +262,9 @@ function build() {
       const uses = web.get(`${r.method} ${shape(p)}`);
       if (uses) entry.w = uses.map((u) => ({ r: u.route, pg: u.page || '', f: u.fn }));
       else if (frontendFound && (entry.c === 'web' || entry.c === 'both')) entry.w = [];
+      const g = gen.byKey.get(key);
+      if (g && entry.w && !entry.w.length) entry.g = g; // a proposal only while no real page calls it
+      else if (g) g.forEach(([id]) => staleGenerated.add(id));
       if (why.routes[key]) entry.y = why.routes[key];
       else unexplained.push(key);
       if (baseline.size && !baseline.has(key)) entry.n = 1;
@@ -249,11 +273,11 @@ function build() {
   }
 
   const missing = [...screens.keys()].filter((k) => !usedScreens.has(k));
-  return { data, sections, sectionInfo, screenNames: screenNames(), webShots: webScreens(), mobileShots: mobileScreens(), missing, unknownWeb, unexplained, frontendFound };
+  return { data, sections, sectionInfo, screenNames: screenNames(), webShots: webScreens(), mobileShots: mobileScreens(), genShots: gen.shots, staleGenerated: [...staleGenerated], missing, unknownWeb, unexplained, frontendFound };
 }
 
 if (require.main === module) {
-  const { data, sections, sectionInfo, screenNames: names, webShots, mobileShots, missing, unknownWeb, unexplained, frontendFound } = build();
+  const { data, sections, sectionInfo, screenNames: names, webShots, mobileShots, genShots, staleGenerated, missing, unknownWeb, unexplained, frontendFound } = build();
   const template = fs.readFileSync(path.join(__dirname, 'templates', 'api-map.template.html'), 'utf8');
   const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
   const html = template
@@ -263,6 +287,7 @@ if (require.main === module) {
     .replace('/*__SCREEN_NAMES__*/{}', () => json(names))
     .replace('/*__WEB_SHOTS__*/{}', () => json(webShots))
     .replace('/*__MOBILE_SHOTS__*/{}', () => json(mobileShots))
+    .replace('/*__GEN_SHOTS__*/{}', () => json(genShots))
     .replace('__TOTAL__', String(data.length))
     .replace('__NEW__', String(data.filter((e) => e.n).length))
     .replace('__DATE__', process.env.DOCS_DATE || new Date().toISOString().slice(0, 10));
@@ -275,6 +300,9 @@ if (require.main === module) {
   const screensUsed = new Set(data.flatMap((e) => e.sc || []));
   console.log(`  screenshots: ${pages.size - noShot.length} of ${pages.size} console pages${noShot.length ? ` (missing: ${noShot.join(', ')})` : ''}; ${[...screensUsed].filter((id) => mobileShots[id]).length} of ${screensUsed.size} mobile screens (docs/screens/mobile)`);
   console.log(`  web console: ${webEps.filter((e) => e.w.length).length} of ${webEps.length} web endpoints are called by a page (frontend/src)`);
+  const pageless = webEps.filter((e) => !e.w.length);
+  console.log(`  generated screens: ${Object.keys(genShots).length} proposals cover ${pageless.filter((e) => e.g).length} of ${pageless.length} page-less endpoints (docs/screens/generated)`);
+  if (staleGenerated.length) console.warn(`! A real page now calls endpoints of generated screen(s) ${staleGenerated.join(', ')} — remove them from docs/screens/generated.`);
   if (!frontendFound) console.warn('! ../frontend/src not found — "used on page" is left out of the map. Run npm run docs from the full repository.');
   if (unknownWeb.length) {
     console.warn(`

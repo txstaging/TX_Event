@@ -12,6 +12,7 @@ process.env.NODE_ENV = 'test';
 process.env.EXPOSE_DEV_SECRETS = 'true';
 process.env.ENABLE_SCHEDULER = 'false';
 process.env.LOG_LEVEL = 'silent';
+process.env.MAIL_TRANSPORT = 'log'; // never send real e-mails from tests, whatever .env says
 
 if (!process.env.DATABASE_URL || !/test/i.test(process.env.DATABASE_URL)) {
   throw new Error('Refusing to run tests: set DATABASE_URL to a database whose name contains "test" (it will be truncated).');

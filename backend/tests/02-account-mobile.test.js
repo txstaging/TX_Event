@@ -195,6 +195,30 @@ test('Store review: the review e-mail always gets the fixed code and no e-mail; 
   }
 });
 
+test('M-02b: the code e-mail is bilingual with an HTML version; when sending fails the code is dropped and a retry works at once', async () => {
+  const sent = [];
+  const original = mailer.transports.log.send;
+  try {
+    mailer.transports.log.send = async () => { throw new Error('smtp down'); };
+    const failed = await api().post('/v1/auth/otp/request').send({ email: 'mail.down@mail.test', language: 'ar' });
+    assert.equal(failed.status, 503);
+    assert.equal(failed.body.error.code, 'MAIL_UNAVAILABLE');
+    assert.equal(await models.OtpCode.count({ where: { email: 'mail.down@mail.test' } }), 0, 'the unsent code is not kept');
+
+    mailer.transports.log.send = async (message) => { sent.push(message); return { provider: 'test', id: null }; };
+    const retry = await api().post('/v1/auth/otp/request').send({ email: 'mail.down@mail.test', language: 'ar' });
+    assert.equal(retry.status, 200, 'no resend cool-down for a code that never arrived');
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, 'mail.down@mail.test');
+    assert.equal(sent[0].subject, 'رمز تسجيل الدخول إلى TX EVENTS');
+    assert.ok(sent[0].text.includes(retry.body.data.devCode));
+    assert.ok(sent[0].html.includes(retry.body.data.devCode));
+    assert.ok(sent[0].html.includes('dir="rtl"'));
+  } finally {
+    mailer.transports.log.send = original;
+  }
+});
+
 test('M-02d: a code that expired or was never sent is OTP_INVALID with nothing left to try', async () => {
   const res = await api().post('/v1/auth/otp/verify').send({ email: 'nobody@mail.test', code: '123456' });
   assert.equal(res.status, 401);
@@ -876,7 +900,7 @@ test('M-14f: deleting the account needs an explicit confirmation and is not offe
   assert.equal((await api().get('/v1/me').set(sara.auth)).status, 200);
 });
 
-test('M-14f: deleting the account signs out everywhere, erases personal data and announces user.deleted', async () => {
+test('M-14f: deleting the account is a soft delete — signs out everywhere, keeps the data, blocks the e-mail and announces user.deleted', async () => {
   const userId = sara.user.id;
   const secondDevice = await h.attendeeLogin('sara@nileventures.test');
   await api().post('/v1/me/push-tokens').set(sara.auth).send({ token: 'push-token-sara-0123456789', platform: 'ios' });
@@ -898,33 +922,32 @@ test('M-14f: deleting the account signs out everywhere, erases personal data and
   }
 
   const row = await models.User.findByPk(userId);
-  assert.ok(row, 'the row stays so orders, tickets and audit entries keep pointing at something');
+  assert.ok(row, 'the row stays');
   assert.ok(row.deletedAt);
-  assert.match(row.email, /^deleted-[0-9a-f-]{36}@deleted\.invalid$/);
-  assert.equal(row.fullName, 'Deleted user');
-  for (const field of ['firstName', 'lastName', 'phone', 'headline', 'company', 'bio', 'avatarUrl', 'passwordHash']) assert.equal(row[field], null, field);
-  assert.equal(row.attendeeListVisible, false);
-  assert.deepEqual(row.notificationPrefs, {});
+  assert.ok(row.disabledAt);
   assert.equal(row.status, 'disabled');
-  assert.equal(await models.UserInterest.count({ where: { userId } }), 0);
+  // soft delete: nothing the person entered is erased, so an admin can restore the account
+  assert.equal(row.email, 'sara@nileventures.test');
+  assert.notEqual(row.firstName, null);
+  assert.notEqual(row.avatarUrl, null);
+  assert.ok(fs.existsSync(sara.avatarFile), 'the uploaded photo is kept');
+  assert.ok(await models.UserInterest.count({ where: { userId } }), 'interests are kept');
+  assert.ok(await models.UserIdentity.count({ where: { userId } }), 'linked Google identity is kept');
+  // only sign-in secrets and device push tokens go
   assert.equal(await models.PushToken.count({ where: { userId } }), 0);
-  assert.equal(await models.UserIdentity.count({ where: { userId } }), 0);
   assert.equal(await models.RefreshToken.count({ where: { userId, revokedAt: null } }), 0);
   assert.equal(await models.OtpCode.count({ where: { email: 'sara@nileventures.test' } }), 0);
-  assert.equal(fs.existsSync(sara.avatarFile), false, 'the uploaded photo is removed');
 
   const entry = await models.AuditEvent.findOne({ where: { action: 'account.deleted', objectId: userId } });
   assert.ok(entry, 'deletion is audited');
-  assert.equal(JSON.stringify(entry.toJSON()).includes('nileventures'), false, 'the audit entry keeps no personal data');
-  assert.equal(JSON.stringify(entry.toJSON()).includes('سارة'), false);
 
-  // the same e-mail (or the same Google account) can register again — as a brand new, empty account
-  const fresh = await h.attendeeLogin('sara@nileventures.test');
-  assert.equal(fresh.isNewUser, true);
-  assert.notEqual(fresh.user.id, userId);
-  assert.equal(fresh.user.firstName, null);
-  assert.deepEqual(fresh.onboarding.missing, ['name', 'about', 'interests']);
-  assert.equal((await api().get('/v1/me/account').set(fresh.auth)).body.data.stats.upcomingTickets, 0);
+  // the same e-mail cannot sign in or register again while the account is deleted
+  const otp = await api().post('/v1/auth/otp/request').send({ email: 'sara@nileventures.test' });
+  assert.equal(otp.status, 200, 'same answer as for any e-mail (no account enumeration)');
+  assert.equal(otp.body.data.devCode, undefined, 'but no code is issued');
+  assert.equal(await models.OtpCode.count({ where: { email: 'sara@nileventures.test' } }), 0);
   const google = await api().post('/v1/auth/social/google').send({ idToken: idToken({ sub: 'google-sub-sara', email: 'sara@nileventures.test' }) });
-  assert.equal(google.body.data.user.id, fresh.user.id);
+  assert.equal(google.status, 403);
+  assert.equal(google.body.error.code, 'ACCOUNT_DELETED');
+  assert.equal(await models.User.count({ where: { email: 'sara@nileventures.test' } }), 1, 'no second account was created');
 });

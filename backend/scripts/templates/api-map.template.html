@@ -13,7 +13,7 @@
 :root {
   --bg: #f6f7f9; --surface: #ffffff; --fg: #17202b; --muted: #5d6877; --line: #e1e5ea; --accent: #1f5fbf;
   --web: #1f5fbf; --web-bg: #e7effb; --mob: #0f7a5a; --mob-bg: #e2f4ed; --scan: #9a5b00; --scan-bg: #fbefd9;
-  --both: #6a3fb0; --both-bg: #efe8fa; --srv: #5d6877; --srv-bg: #eceff3;
+  --both: #6a3fb0; --both-bg: #efe8fa; --srv: #5d6877; --srv-bg: #eceff3; --gen: #b45309; --gen-bg: #fff4e5;
   --get: #0f7a5a; --post: #1f5fbf; --patch: #9a5b00; --del: #b3261e; --req: #b3261e;
   --sans: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
@@ -21,12 +21,12 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #11161c; --surface: #19202a; --fg: #e6ebf1; --muted: #9aa5b3; --line: #2a3340; --accent: #7fb0ff;
   --web: #8db8ff; --web-bg: #1c2b44; --mob: #6fd3ad; --mob-bg: #163329; --scan: #f0b860; --scan-bg: #3a2c14;
-  --both: #c3a6f5; --both-bg: #2c2340; --srv: #aab3bf; --srv-bg: #252c36;
+  --both: #c3a6f5; --both-bg: #2c2340; --srv: #aab3bf; --srv-bg: #252c36; --gen: #f5a54a; --gen-bg: #3a2810;
   --get: #6fd3ad; --post: #8db8ff; --patch: #f0b860; --del: #ff8a80; --req: #ff8a80; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #11161c; --surface: #19202a; --fg: #e6ebf1; --muted: #9aa5b3; --line: #2a3340; --accent: #7fb0ff;
   --web: #8db8ff; --web-bg: #1c2b44; --mob: #6fd3ad; --mob-bg: #163329; --scan: #f0b860; --scan-bg: #3a2c14;
-  --both: #c3a6f5; --both-bg: #2c2340; --srv: #aab3bf; --srv-bg: #252c36;
+  --both: #c3a6f5; --both-bg: #2c2340; --srv: #aab3bf; --srv-bg: #252c36; --gen: #f5a54a; --gen-bg: #3a2810;
   --get: #6fd3ad; --post: #8db8ff; --patch: #f0b860; --del: #ff8a80; --req: #ff8a80; color-scheme: dark }
 
 body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
@@ -67,12 +67,69 @@ details.ep > summary:hover { background: var(--bg); }
 .m.GET { color: var(--get); } .m.POST { color: var(--post); } .m.PATCH, .m.PUT { color: var(--patch); } .m.DELETE { color: var(--del); }
 .path { font-family: var(--mono); font-size: .85rem; overflow-wrap: anywhere; min-width: 0; }
 .title { grid-column: 1 / 3; color: var(--muted); font-size: .88rem; direction: ltr; text-align: left; }
-.tag { grid-row: 1 / 3; grid-column: 3; font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; color: var(--k); background: var(--kb); white-space: nowrap; }
+.tag { grid-row: 1 / 4; grid-column: 3; font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; color: var(--k); background: var(--kb); white-space: nowrap; }
 .body { padding: 4px 14px 14px; display: grid; gap: 10px; font-size: .88rem; }
 .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; direction: ltr; text-align: left; overflow-wrap: anywhere; min-width: 0; }
 .fields { overflow-x: auto; }
+
+/* where + why */
+.where { grid-column: 1 / 3; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 6px; align-items: center; font-size: .78rem; color: var(--muted); }
+.where .pg { font-family: var(--mono); direction: ltr; unicode-bidi: isolate; padding: 0 6px; border-radius: 4px; background: var(--web-bg); color: var(--web); }
+.where .sc { font-family: var(--mono); direction: ltr; unicode-bidi: isolate; padding: 0 6px; border-radius: 4px; background: var(--mob-bg); color: var(--mob); }
+.where .off { padding: 0 6px; border-radius: 4px; border: 1px dashed var(--line); }
+.where .gen, .genmark { padding: 0 6px; border-radius: 4px; border: 1px dashed var(--gen); background: var(--gen-bg); color: var(--gen); font-weight: 600; }
+/* generated (proposed) screens: dashed orange everywhere so they never pass for the real console */
+.used.gen li { border: 2px dashed var(--gen); background: var(--gen-bg); }
+.used.gen .shot { border-bottom: 2px dashed var(--gen); }
+.used.gen .r { color: var(--gen); }
+.used .genmark { justify-self: start; margin: 8px 10px 0; font-size: .74rem; }
+.gen-note { margin: 0; font-size: .82rem; color: var(--gen); }
+#lb-gen { display: none; }
+dialog.lightbox.gen { outline: 3px dashed var(--gen); outline-offset: -3px; }
+dialog.lightbox.gen #lb-gen { display: inline; }
+/* blue pins = the REAL console screenshots (orange = generated proposals) */
+.pinmark { justify-self: start; margin: 8px 10px 0; padding: 0 6px; border-radius: 4px; font-size: .74rem; font-weight: 600; border: 1px solid var(--web); background: var(--web-bg); color: var(--web); }
+.pinmark.none { border-style: dashed; border-color: var(--line); background: none; color: var(--muted); font-weight: 500; }
+.pin-note { margin: 0; font-size: .82rem; color: var(--web); }
+.why { margin: 0; line-height: 1.75; max-width: 75ch; }
+.why code, .about code, .flow code { background: var(--bg); padding: 0 4px; border-radius: 4px; }
+.used { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.used li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 6px 10px; border-radius: 8px; background: var(--bg); }
+.used .r { font-family: var(--mono); font-size: .84rem; direction: ltr; text-align: left; font-weight: 600; overflow-wrap: anywhere; }
+.used .d { color: var(--muted); font-size: .8rem; direction: ltr; text-align: left; overflow-wrap: anywhere; }
+.used .d code { font-size: .95em; }
+.used.mob .r { color: var(--mob); } .used.web .r { color: var(--web); }
+.used.cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+.used.cards.mob { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.used.cards li { padding: 0; overflow: hidden; border: 1px solid var(--line); align-content: start; }
+.used.cards li > .r, .used.cards li > .d { padding-inline: 10px; }
+.used.cards li > .r { padding-top: 6px; } .used.cards li > .d { padding-bottom: 8px; }
+.shot { display: block; width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); cursor: zoom-in; }
+.shot img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top center; }
+.used.mob .shot img { aspect-ratio: 9 / 16; object-fit: contain; background: var(--bg); }
+.shot:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.noshot { display: grid; place-items: center; aspect-ratio: 16 / 10; color: var(--muted); font-size: .78rem; border-bottom: 1px dashed var(--line); padding: 8px; text-align: center; }
+.used.mob .noshot { aspect-ratio: auto; min-height: 44px; }
+dialog.lightbox { border: 0; padding: 0; max-width: min(1200px, 96vw); max-height: 92vh; background: var(--surface); color: var(--fg); border-radius: 10px; overflow: hidden; }
+dialog.lightbox::backdrop { background: rgb(0 0 0 / .6); }
+dialog.lightbox .lb-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: .85rem; }
+dialog.lightbox .lb-body { overflow: auto; max-height: calc(92vh - 46px); }
+dialog.lightbox img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+dialog.lightbox button { font: inherit; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+.body > h4 { margin: 4px 0 -4px; font-size: .8rem; color: var(--muted); font-weight: 600; }
+
+.intro { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; font-size: .9rem; display: grid; gap: 8px; }
+.intro .about { margin: 0; max-width: 80ch; }
+.intro details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: .85rem; }
+.intro .who { margin: 8px 0 4px; color: var(--muted); }
+.flow { margin: 0; padding-inline-start: 22px; display: grid; gap: 4px; }
+.flow a, .why a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted currentColor; }
+.flow a code, .why a code { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+.flow a code, .why a code { color: inherit; }
+details.ep { scroll-margin-top: calc(var(--bar, 64px) + 8px); }
+details.ep:target > summary, details.ep.flash > summary { background: var(--web-bg); }
 .fields h3 { font-size: .8rem; letter-spacing: .02em; color: var(--muted); margin: 6px 0 4px; font-weight: 600; }
 table { border-collapse: collapse; width: 100%; direction: ltr; font-size: .82rem; }
 td, th { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -82,8 +139,6 @@ td:first-child { font-family: var(--mono); white-space: nowrap; }
 .none { color: var(--muted); }
 .empty { padding: 30px; text-align: center; color: var(--muted); }
 .new { font-size: .7rem; font-weight: 600; padding: 1px 7px; border-radius: 999px; color: var(--surface); background: var(--accent); flex: none; font-family: var(--sans); }
-.screens { display: flex; flex-wrap: wrap; gap: 4px; direction: ltr; }
-.screens span { font-family: var(--mono); font-size: .76rem; padding: 1px 7px; border-radius: 4px; background: var(--mob-bg); color: var(--mob); }
 .notes { margin: 0; padding-inline-start: 18px; direction: ltr; text-align: left; display: grid; gap: 3px; color: var(--fg); }
 .stamp { color: var(--muted); font-size: .82rem; margin: -12px 0 20px; }
 @media (max-width: 560px) { .kv { grid-template-columns: 1fr; } .kv dt { margin-top: 4px; } }
@@ -92,9 +147,14 @@ td:first-child { font-family: var(--mono); white-space: nowrap; }
 </head>
 <body>
 
+<dialog class="lightbox" id="lightbox" aria-label="صورة الشاشة">
+  <div class="lb-head"><span><span id="lb-gen" class="genmark">شاشة مولّدة — مش موجودة في لوحة التحكم</span> <span id="lb-cap" dir="ltr"></span></span><button type="button" data-close>قفل</button></div>
+  <div class="lb-body"><img id="lb-img" alt=""></div>
+</dialog>
+
 <div class="wrap">
   <h1>خريطة الـ API لمشروع TX EVENTS</h1>
-  <p class="lead">كل الـ endpoints في الـ backend (__TOTAL__)، مقسّمة حسب مين بيستخدمها. اضغط على أي سطر عشان تشوف الصلاحية المطلوبة والحقول اللي لازم تبعتها. الحقول المعلّمة <span class="req">*</span> إجبارية.</p>
+  <p class="lead">كل الـ endpoints في الـ backend (__TOTAL__)، مقسّمة حسب جزء السيستم اللي بتخدمه. كل جزء في أوله شرح بيعمل إيه ومين بيستخدمه وبالترتيب. تحت كل endpoint مكتوب هو بيتنادى منين (صفحة لوحة التحكم أو شاشة الموبايل)، واضغط عليه عشان تشوف <b>ليه موجود</b> وبيتنادى إمتى وبيغيّر إيه، وبعدها الصلاحية والحقول. الحقول المعلّمة <span class="req">*</span> إجبارية.</p>
   <p class="stamp">الصفحة دي بتتولّد من الكود نفسه بالأمر <code>npm run docs</code> · آخر توليد __DATE__ · __NEW__ endpoint جديد لتصميم الموبايل v3 (اضغط «جديد في v3»). أكواد الشاشات (زي <code>M-09c</code>) هي نفسها اللي في Figma.</p>
 
   <div class="clients" id="clients"></div>
@@ -106,6 +166,8 @@ td:first-child { font-family: var(--mono); white-space: nowrap; }
       <li><b>موبايل (تطبيق الحضور):</b> كل اللي مش تبع الويب أو الماسح: <code>/v1/home</code> و <code>/v1/events</code> و <code>/v1/me</code> و <code>/v1/orders</code> و <code>/v1/communities</code> و <code>/v1/posts</code> و <code>/v1/volunteer-opportunities</code> و <code>/v1/news</code> و <code>/v1/ai</code> و <code>/v1/interests</code> و <code>/v1/app</code>. الدخول بكود على الإيميل: <code>otp/request</code> ثم <code>otp/verify</code> (أو Apple / Google). التصفّح متاح كضيف؛ الحجز والمجتمعات والتطوع والأخبار والمساعد محتاجين توكن. ابحث بكود الشاشة (مثلاً <code>M-09c</code>) عشان تشوف الـ endpoints بتاعتها.</li>
       <li><b>الماسح (Scanner):</b> <code>/v1/checkins</code>، تطبيق موظفي البوابة. محتاج توكن موظف بدور gate staff.</li>
       <li><b>مشترك:</b> مسارات الحساب زي <code>refresh</code> و <code>logout</code> و <code>auth/me</code>، بيستخدمها الويب والموبايل.</li>
+      <li><b>«بيتنادى من» في لوحة التحكم</b> بيتطلع أوتوماتيك من كود الـ frontend: الصفحة (المسار في المتصفح) والدالة في <code>features/*/api.js</code> اللي بتنادي الـ endpoint. لو endpoint ويب مكتوب عليه «مش مربوط في لوحة التحكم» يبقى مفيش صفحة بتناديه لحد دلوقتي.</li>
+      <li><b>شاشات الموبايل</b> جاية من <code>docs/MOBILE_APP.md</code>، و«ليه موجود» وشرح كل جزء مكتوبين بإيد في <code>scripts/api-why/</code>.</li>
       <li><b>سيرفر / تجربة:</b> callback بوابة الدفع (موقّع بـ HMAC) ومحاكي الدفع في وضع التطوير. مش بيتنادوا من أي واجهة.</li>
       <li>كل الطلبات المحمية بتبعت <code>Authorization: Bearer &lt;accessToken&gt;</code>. التوكن بيخلص بعد 15 دقيقة، وتجدده بـ <code>POST /v1/auth/refresh</code>.</li>
     </ul>
@@ -131,12 +193,110 @@ const CLIENTS = {
 };
 /* English section title → Arabic label, in display order. Filled in by scripts/generate-api-html.js. */
 const SECTIONS = /*__SECTIONS__*/{};
+/* Per section (English title): { about, who, flow[] } — hand-written in scripts/api-why/<module>.js. */
+const SECTION_INFO = /*__SECTION_INFO__*/{};
+/* Mobile screen id → its name in docs/MOBILE_APP.md. */
+const SCREEN_NAMES = /*__SCREEN_NAMES__*/{};
+/* Console page → screenshot in docs/screens (owner's view); mobile screen id → exported Figma frame. */
+const WEB_SHOTS = /*__WEB_SHOTS__*/{};
+const MOBILE_SHOTS = /*__MOBILE_SHOTS__*/{};
+/* GENERATED proposal screens (docs/screens/generated) for endpoints no console page calls yet: id → { t, r, x, img, w, h }.
+   Not the real app — always shown with the «شاشة مولّدة» mark. */
+const GEN_SHOTS = /*__GEN_SHOTS__*/{};
+const genOf = e => isUnused(e) && e.g ? e.g.filter(([id]) => GEN_SHOTS[id]) : [];
+const WHO = { sara: 'Sara · owner', karim: 'Karim · platform admin', anon: 'قبل الدخول', omar: 'Omar · event manager', lina: 'Lina · finance', nadia: 'Nadia · event manager', gate: 'Gate staff' };
+function shotButton(src, cap, alt, gen) {
+  return `<button type="button" class="shot"${gen ? ' data-gen="1"' : ''} data-img="${esc(src)}" data-cap="${esc(cap)}" aria-label="كبّر: ${esc(alt)}"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async"></button>`;
+}
 const ORDER = Object.keys(SECTIONS);
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
-const state = { client: null, method: null, q: '', fresh: false };
+const state = { client: null, method: null, q: '', fresh: false, unused: false, gen: false };
 let DATA = [];
+let BY_SHAPE = new Map();
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const shapeOf = p => p.replace(/^\/v1/, '').replace(/:[A-Za-z]+/g, ':').replace(/\/+$/, '');
+const anchor = e => 'ep-' + (e.m + e.p).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '');
+const isUnused = e => Array.isArray(e.w) && !e.w.length;
+
+/** Hand-written text → HTML: `code` spans; a `METHOD /path` that is a real endpoint becomes a link to its row. */
+function rich(text) {
+  return esc(text).replace(/`([^`]+)`/g, (_, c) => {
+    const m = c.match(/^(GET|POST|PUT|PATCH|DELETE) (\/\S+)$/);
+    const target = m && BY_SHAPE.get(m[1] + ' ' + shapeOf(m[2]));
+    return target ? `<a href="#${anchor(target)}" data-go="${anchor(target)}"><code>${c}</code></a>` : `<code>${c}</code>`;
+  });
+}
+
+/** Web uses grouped by page: [{ r, pg, fns[] }] */
+function byPage(w) {
+  const pages = new Map();
+  for (const u of w) {
+    if (!pages.has(u.r)) pages.set(u.r, { r: u.r, pg: u.pg, fns: [] });
+    if (!pages.get(u.r).fns.includes(u.f)) pages.get(u.r).fns.push(u.f);
+  }
+  return [...pages.values()];
+}
+const pageName = pg => pg ? pg.replace(/Page$/, '').replace(/([a-z])([A-Z])/g, '$1 $2') : '';
+const screenLabel = id => SCREEN_NAMES[id] ? `${id} · ${SCREEN_NAMES[id]}` : id;
+
+/** The short "called from" line under the route (collapsed row). */
+function whereHint(e) {
+  const bits = [];
+  if (e.w && e.w.length) {
+    const pages = byPage(e.w).map(p => p.r === '*' ? 'كل الصفحات' : p.r);
+    bits.push('لوحة التحكم:', ...pages.slice(0, 4).map(r => `<span class="pg">${esc(r)}</span>`));
+    if (pages.length > 4) bits.push(`+${pages.length - 4}`);
+  } else if (isUnused(e)) {
+    bits.push('<span class="off">مش مربوط في لوحة التحكم لسه</span>');
+    if (genOf(e).length) bits.push('<span class="gen" title="صورة مقترحة اتولّدت أوتوماتيك — مش من التطبيق">شاشة مولّدة</span>');
+  }
+  if (e.sc && e.sc.length) {
+    bits.push('موبايل:', ...e.sc.slice(0, 5).map(s => `<span class="sc">${esc(s)}</span>`));
+    if (e.sc.length > 5) bits.push(`+${e.sc.length - 5}`);
+  } else if (e.c === 'mobile') bits.push('<span class="off">تطبيق الموبايل</span>');
+  if (e.c === 'scanner') bits.push('<span class="off">تطبيق الماسح على البوابة</span>');
+  if (e.c === 'server') bits.push('<span class="off">مش من واجهة — سيرفر لسيرفر</span>');
+  return bits.length ? `<span class="where">${bits.join(' ')}</span>` : '';
+}
+
+/** The detailed "where" block (expanded row). */
+function whereBlock(e) {
+  let html = '';
+  if (e.w && e.w.length) {
+    const pages = byPage(e.w);
+    const anyPin = pages.some(p => WEB_SHOTS[p.r] && WEB_SHOTS[p.r].pins);
+    html += `<h4>بيتنادى من لوحة التحكم</h4>${anyPin ? '<p class="pin-note">الرقم الأزرق على الصورة بيوريك العنصر اللي بيناديه في الشاشة الحقيقية.</p>' : ''}<ul class="used web cards">${pages.map(p => {
+      const shot = WEB_SHOTS[p.r];
+      const nums = shot && shot.pins ? [...new Set(p.fns.map(f => shot.pins[f]).filter(Boolean))] : [];
+      const pic = p.r === '*' ? '<span class="noshot">بيحصل في الخلفية على أي صفحة</span>'
+        : shot ? shotButton(shot.img, `${p.r} — ${WHO[shot.who] || shot.who}${nums.length ? ` · #${nums.join(', #')}` : ''}`, `شاشة ${p.r} في لوحة التحكم`)
+        : '<span class="noshot">مفيش صورة للصفحة دي لسه</span>';
+      const mark = !shot || !shot.pins || p.r === '*' ? ''
+        : nums.length ? `<span class="pinmark">رقم ${nums.join(' و ')} على الصورة</span>`
+        : '<span class="pinmark none">مش ظاهر في الصورة (dialog أو بعد ضغطة)</span>';
+      return `<li>${pic}${mark}
+      <span class="r">${p.r === '*' ? 'كل صفحات لوحة التحكم' : esc(p.r)}</span>
+      <span class="d">${p.r === '*' ? 'app/session.jsx (الجلسة نفسها)' : esc(pageName(p.pg))} · ${p.fns.map(f => `<code>${esc(f)}</code>`).join(', ')}</span></li>`; }).join('')}</ul>`;
+  } else if (isUnused(e)) {
+    html += `<h4>بيتنادى من لوحة التحكم</h4><p class="why none">مفيش صفحة في الـ frontend بتناديه لحد دلوقتي.</p>`;
+    const gen = genOf(e);
+    if (gen.length) {
+      html += `<h4>شاشة مقترحة (مولّدة)</h4><p class="gen-note">⚠ الصورة دي <b>مولّدة أوتوماتيك</b> كتصوّر للشاشة اللي ممكن تنادي الـ endpoint ده — مش موجودة في لوحة التحكم الحقيقية. الرقم البرتقالي على الصورة بيوريك العنصر اللي بيناديه.</p>
+      <ul class="used web cards gen">${gen.map(([id, pin]) => {
+        const s = GEN_SHOTS[id];
+        const where = s.x ? `إضافة على الصفحة الموجودة ${s.x}` : `صفحة جديدة مقترحة ${s.r}`;
+        return `<li>${shotButton(s.img, `${s.t} — ${s.x || s.r} · #${pin}`, `شاشة مولّدة: ${s.t}`, true)}
+        <span class="genmark">مولّدة · رقم ${pin} على الصورة</span>
+        <span class="r">${esc(s.x || s.r)}</span>
+        <span class="d" dir="rtl">${esc(s.t)} · ${esc(where)}</span></li>`; }).join('')}</ul>`;
+    }
+  }
+  if (e.sc && e.sc.length) {
+    html += `<h4>شاشات الموبايل</h4><ul class="used mob${e.sc.some(s => MOBILE_SHOTS[s]) ? ' cards' : ''}">${e.sc.map(s => `<li>${MOBILE_SHOTS[s] ? shotButton(MOBILE_SHOTS[s], screenLabel(s), `شاشة ${screenLabel(s)} في تطبيق الموبايل`) : (e.sc.some(x => MOBILE_SHOTS[x]) ? '<span class="noshot">مفيش صورة لسه</span>' : '')}<span class="r">${esc(screenLabel(s))}</span></li>`).join('')}</ul>`;
+  }
+  return html;
+}
 function authAr(a) {
   if (/^Public/i.test(a)) return 'عام، من غير توكن';
   if (/^Optional/i.test(a)) return 'التوكن اختياري (لو موجود بيرجع بيانات شخصية)';
@@ -157,13 +317,16 @@ function fieldTable(title, rows) {
 function row(e) {
   const c = CLIENTS[e.c];
   const ar = authAr(e.a);
-  return `<details class="ep"><summary>
+  return `<details class="ep" id="${anchor(e)}"><summary>
       <span class="route">${e.n ? '<span class="new">جديد v3</span>' : ''}<span class="m ${e.m}">${e.m}</span><span class="path">${esc(e.p)}</span></span>
       <span class="title">${esc(e.t)}</span>
+      ${whereHint(e)}
       <span class="tag" style="--k:${c.k};--kb:${c.kb}">${c.ar}</span>
     </summary><div class="body">
+      ${e.y ? `<h4>ليه موجود وبيتنادى إمتى</h4><p class="why">${rich(e.y)}</p>` : ''}
+      ${whereBlock(e)}
+      <h4>التفاصيل التقنية</h4>
       <dl class="kv">
-        ${e.sc && e.sc.length ? `<dt>شاشات الموبايل</dt><dd><div class="screens">${e.sc.map(s => `<span>${esc(s)}</span>`).join('')}</div></dd>` : ''}
         <dt>الدخول</dt><dd>${esc(e.a)}${ar ? `<br><span class="none" dir="rtl">${ar}</span>` : ''}</dd>
         ${e.perm ? `<dt>الصلاحية</dt><dd><code>${esc(e.perm)}</code></dd>` : ''}
         ${e.h ? `<dt>هيدر إضافي</dt><dd><code>${esc(e.h)}</code></dd>` : ''}
@@ -179,8 +342,11 @@ function matches(e) {
   if (state.client && e.c !== state.client) return false;
   if (state.method && e.m !== state.method) return false;
   if (state.fresh && !e.n) return false;
+  if (state.unused && !isUnused(e)) return false;
+  if (state.gen && !genOf(e).length) return false;
   if (state.q) {
-    const hay = (e.m + ' ' + e.p + ' ' + e.t + ' ' + e.perm + ' ' + e.s + ' ' + (SECTIONS[e.s] || '') + ' ' + (e.sc || []).join(' ')).toLowerCase();
+    const hay = (e.m + ' ' + e.p + ' ' + e.t + ' ' + e.perm + ' ' + e.s + ' ' + (SECTIONS[e.s] || '') + ' ' + (e.sc || []).join(' ') + ' ' +
+      (e.y || '') + ' ' + (e.w || []).map(u => u.r + ' ' + u.f + ' ' + u.pg).join(' ')).toLowerCase();
     return state.q.split(/\s+/).every(w => hay.includes(w));
   }
   return true;
@@ -193,7 +359,15 @@ function render() {
   for (const e of list) (groups[e.s] ||= []).push(e);
   const html = ORDER.filter(s => groups[s]).map(s => {
     const g = groups[s];
-    return `<section class="mod"><h2>${esc(SECTIONS[s])} <small>${esc(s)} · ${g.length}</small></h2><div class="list">${g.map(row).join('')}</div></section>`;
+    const info = SECTION_INFO[s];
+    const intro = info ? `<div class="intro">
+        <p class="about">${rich(info.about)}</p>
+        ${info.who || (info.flow && info.flow.length) ? `<details><summary>مين بيستخدمه وبالترتيب إيه اللي بيحصل</summary>
+          ${info.who ? `<p class="who">${rich(info.who)}</p>` : ''}
+          ${info.flow && info.flow.length ? `<ol class="flow">${info.flow.map(st => `<li>${rich(st)}</li>`).join('')}</ol>` : ''}
+        </details>` : ''}
+      </div>` : '';
+    return `<section class="mod"><h2>${esc(SECTIONS[s])} <small>${esc(s)} · ${g.length}</small></h2>${intro}<div class="list">${g.map(row).join('')}</div></section>`;
   }).join('');
   document.getElementById('out').innerHTML = html || '<p class="empty">مفيش endpoints بالفلتر ده. جرّب كلمة تانية أو شيل الفلتر.</p>';
 }
@@ -205,19 +379,57 @@ function renderControls() {
        <span class="n">${counts[k] || 0}</span><span class="lbl">${c.ar}</span><span class="sub">${c.sub}</span></button>`).join('');
   document.getElementById('methods').innerHTML = METHODS.map(m =>
     `<button class="chip" data-m="${m}" aria-pressed="${state.method === m}">${m}</button> `).join('');
-  document.getElementById('flags').innerHTML = `<button class="chip" data-f="fresh" aria-pressed="${state.fresh}">جديد في v3 (${DATA.filter(e => e.n).length})</button>`;
+  document.getElementById('flags').innerHTML = `<button class="chip" data-f="fresh" aria-pressed="${state.fresh}">جديد في v3 (${DATA.filter(e => e.n).length})</button>
+    <button class="chip" data-f="unused" aria-pressed="${state.unused}">مش مربوط في لوحة التحكم (${DATA.filter(isUnused).length})</button>
+    ${Object.keys(GEN_SHOTS).length ? `<button class="chip" data-f="gen" aria-pressed="${state.gen}">ليه شاشة مولّدة (${DATA.filter(e => genOf(e).length).length})</button>` : ''}`;
 }
 
+/** Open and show one endpoint row (from a link in a flow / why text, or #ep-… in the URL). Clears filters that hide it. */
+function go(id) {
+  let el = document.getElementById(id);
+  if (!el && (state.client || state.method || state.q || state.fresh || state.unused || state.gen)) {
+    Object.assign(state, { client: null, method: null, q: '', fresh: false, unused: false, gen: false });
+    document.getElementById('q').value = '';
+    renderControls(); render();
+    el = document.getElementById(id);
+  }
+  if (!el) return;
+  document.documentElement.style.setProperty('--bar', document.querySelector('.bar').offsetHeight + 'px');
+  el.open = true;
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 1600);
+  el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+const lightbox = document.getElementById('lightbox');
+lightbox.addEventListener('click', ev => { if (ev.target === lightbox || ev.target.closest('[data-close]')) lightbox.close(); });
+lightbox.addEventListener('close', () => { document.getElementById('lb-img').removeAttribute('src'); });
+
 document.addEventListener('click', ev => {
+  const shot = ev.target.closest('.shot');
+  if (shot) {
+    document.getElementById('lb-img').src = shot.dataset.img;
+    document.getElementById('lb-img').alt = shot.dataset.cap;
+    document.getElementById('lb-cap').textContent = shot.dataset.cap;
+    lightbox.classList.toggle('gen', !!shot.dataset.gen);
+    lightbox.showModal();
+    return;
+  }
+  const link = ev.target.closest('[data-go]');
+  if (link) { ev.preventDefault(); history.replaceState(null, '', '#' + link.dataset.go); go(link.dataset.go); return; }
   const c = ev.target.closest('[data-c]'); const m = ev.target.closest('[data-m]');
-  if (ev.target.closest('[data-f]')) { state.fresh = !state.fresh; renderControls(); render(); }
+  const f = ev.target.closest('[data-f]');
+  if (f) { state[f.dataset.f] = !state[f.dataset.f]; renderControls(); render(); }
   if (c) { state.client = state.client === c.dataset.c ? null : c.dataset.c; renderControls(); render(); }
   if (m) { state.method = state.method === m.dataset.m ? null : m.dataset.m; renderControls(); render(); }
 });
 document.getElementById('q').addEventListener('input', ev => { state.q = ev.target.value.trim().toLowerCase(); render(); });
 
 DATA = /*__DATA__*/[];
+BY_SHAPE = new Map(DATA.map(e => [e.m + ' ' + shapeOf(e.p), e]));
 renderControls(); render();
+if (location.hash.startsWith('#ep-')) go(location.hash.slice(1));
+addEventListener('hashchange', () => { if (location.hash.startsWith('#ep-')) go(location.hash.slice(1)); });
 </script>
 
 </body>
